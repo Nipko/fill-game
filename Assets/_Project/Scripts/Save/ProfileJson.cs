@@ -178,6 +178,17 @@ namespace AF.Save
                 root.Set("calendar", calendar);
             }
 
+            if (p.DailyQuests != null)
+            {
+                // Encargos de TiTino (T9 [P]): falta hasta el primer avance.
+                JsonNode quests = JsonNode.NewObject();
+                quests.Set("date_local", p.DailyQuests.DateLocal == null ? JsonNode.Null : JsonNode.FromString(p.DailyQuests.DateLocal));
+                quests.Set("progress", IntList(p.DailyQuests.Progress));
+                quests.Set("claimed_mask", JsonNode.FromInt(p.DailyQuests.ClaimedMask));
+                quests.Set("bonus_claimed", JsonNode.FromBool(p.DailyQuests.BonusClaimed));
+                root.Set("daily_quests", quests);
+            }
+
             if (p.Piggy != null)
             {
                 // Cántaro (08 §4.3; B5): falta hasta el primer guardado del Cántaro o de las ofertas.
@@ -231,6 +242,21 @@ namespace AF.Save
             if (p.Entitlements.Frames.Count > 0)
             {
                 entitlements.Set("frames", StringList(p.Entitlements.Frames)); // Q-M6 [P]: falta sin marcos
+            }
+
+            if (p.Entitlements.Crafts.Count > 0)
+            {
+                entitlements.Set("crafts", StringList(p.Entitlements.Crafts)); // T11 [P]: falta sin artesanías
+            }
+
+            if (p.Entitlements.CanoeOrnamentEquipped != null)
+            {
+                entitlements.Set("canoe_ornament_equipped", JsonNode.FromString(p.Entitlements.CanoeOrnamentEquipped));
+            }
+
+            if (p.Entitlements.SealLidEquipped != null)
+            {
+                entitlements.Set("seal_lid_equipped", JsonNode.FromString(p.Entitlements.SealLidEquipped));
             }
 
             root.Set("entitlements", entitlements);
@@ -458,6 +484,17 @@ namespace AF.Save
                 p.Calendar = calendar;
             }
 
+            JsonNode? questsNode = TolerantSection(root, "daily_quests");
+            if (questsNode != null)
+            {
+                var quests = new DailyQuestsData();
+                quests.DateLocal = TolerantString(questsNode, "date_local");
+                TolerantIntList(questsNode, "progress", quests.Progress);
+                quests.ClaimedMask = Math.Max(0, TolerantInt(questsNode, "claimed_mask", 0));
+                quests.BonusClaimed = TolerantBool(questsNode, "bonus_claimed", false);
+                p.DailyQuests = quests;
+            }
+
             // piggy (Cántaro; B5): seeds y cap son semillas que se compran, así que un tipo equivocado es corrupción, como en wallet;
             // last_level y full_card [P] no son dinero: un valor que no vale toma su default.
             JsonNode? piggyNode = Section(root, "piggy");
@@ -511,6 +548,9 @@ namespace AF.Save
                 // skin_equipped y frames (B14 [P]) son cosméticos: un tipo equivocado vale su default, sin corrupción.
                 p.Entitlements.SkinEquipped = TolerantString(entitlements, "skin_equipped");
                 TolerantStringList(entitlements, "frames", p.Entitlements.Frames);
+                TolerantStringList(entitlements, "crafts", p.Entitlements.Crafts);
+                p.Entitlements.CanoeOrnamentEquipped = TolerantString(entitlements, "canoe_ornament_equipped");
+                p.Entitlements.SealLidEquipped = TolerantString(entitlements, "seal_lid_equipped");
             }
 
             JsonNode? settings = TolerantSection(root, "settings");

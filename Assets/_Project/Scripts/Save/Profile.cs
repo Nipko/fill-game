@@ -77,7 +77,7 @@ namespace AF.Save
         /// <summary><c>level_state</c>: nivel en curso (02 R8 y §14; 04 §10.1), o null si no hay ninguno.</summary>
         public LevelStateData? LevelState { get; set; }
 
-        /// <summary><c>entitlements</c>: derechos comprados.</summary>
+            /// <summary><c>entitlements</c>: derechos comprados.</summary>
         public EntitlementsData Entitlements { get; } = new EntitlementsData();
 
         /// <summary><c>settings</c>: los ajustes del jugador que ya existen en el juego (08 §4.3).</summary>
@@ -130,6 +130,12 @@ namespace AF.Save
         /// el esquema (va en el 2, y la migración 1 → 2 la conserva) porque aún no se ha publicado (08 §4.3).
         /// </summary>
         public StreakData? Streak { get; set; }
+
+        /// <summary>
+        /// <c>daily_quests</c> [P] (T9 · Encargos de TiTino): estado de los 3 encargos diarios locales, o null si nunca se guardó
+        /// (entonces la clave no se escribe). Tolerante al leer; entra sin migración.
+        /// </summary>
+        public DailyQuestsData? DailyQuests { get; set; }
 
         /// <summary>
         /// <c>calendar</c> (08 §4.3 con Q-M3 (a) [P]; D-033, añadido del 2026-10-20, punto 6; parche B4-1-profile): la Bitácora del
@@ -674,6 +680,15 @@ namespace AF.Save
     /// <c>entitlements</c> (08 §4.3): Sin anuncios, Mochila de inicio, skins (compradas y ganadas por hito), la skin puesta y los
     /// marcos.
     /// </summary>
+    /// <summary>Bloque <c>daily_quests</c> [P] (T9 · Encargos diarios de TiTino).</summary>
+    public sealed class DailyQuestsData
+    {
+        public string? DateLocal { get; set; }
+        public List<int> Progress { get; } = new List<int>();
+        public int ClaimedMask { get; set; }
+        public bool BonusClaimed { get; set; }
+    }
+
     public sealed class EntitlementsData
     {
         /// <summary><c>no_ads</c>: Sin anuncios comprado (<c>af_noads</c>, 05 §4.1).</summary>
@@ -703,6 +718,18 @@ namespace AF.Save
         public List<string> Frames { get; } = new List<string>();
 
         /// <summary>
+        /// <c>crafts</c> [P] (T11 · Artesanías): cosméticos comprados con semillas (adornos de canoa, tapas de sellado, marcos).
+        /// Vacía por defecto; vacía, la clave no se escribe.
+        /// </summary>
+        public List<string> Crafts { get; } = new List<string>();
+
+        /// <summary><c>canoe_ornament_equipped</c> [P] (T11): adorno equipado en la canoa de Capi en el Mapa v2, o null.</summary>
+        public string? CanoeOrnamentEquipped { get; set; }
+
+        /// <summary><c>seal_lid_equipped</c> [P] (T11): tapa de sellado alternativa equipada, o null.</summary>
+        public string? SealLidEquipped { get; set; }
+
+        /// <summary>
         /// Fusión de 08 §11 (<c>ResolveConflict</c>): sobre los derechos del perfil ganador, la unión de skins y marcos de los dos
         /// (un derecho no se pierde por un conflicto) [P]; la skin puesta es la del ganador.
         /// </summary>
@@ -716,6 +743,7 @@ namespace AF.Save
 
             Union(Skins, other.Skins);
             Union(Frames, other.Frames);
+            Union(Crafts, other.Crafts);
         }
 
         private static void Union(List<string> into, List<string> from)
