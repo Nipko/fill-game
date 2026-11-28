@@ -349,6 +349,18 @@ namespace AF.Audio.Unity
         }
 
         /// <inheritdoc />
+        public void PlaySeal(int comboStep)
+        {
+            int index = AudioBank.Index(SfxId.Seal, 0);
+            if (_mix.SfxAudible)
+            {
+                _mix.SealStarted();
+            }
+
+            PlayIndex(index, SfxId.Seal, 0, SealCombo.PitchForStep(comboStep));
+        }
+
+        /// <inheritdoc />
         public void Play(SfxId id, int tint)
         {
             int index = AudioBank.Index(id, tint);
@@ -364,10 +376,10 @@ namespace AF.Audio.Unity
                 _mix.SealStarted(); // la música baja un poco mientras suena el sellado (observación 23 de la jornada 6)
             }
 
-            PlayIndex(index, id, tint);
+            PlayIndex(index, id, tint, 1f);
         }
 
-        private void PlayIndex(int index, SfxId id, int tint)
+        private void PlayIndex(int index, SfxId id, int tint, float pitch)
         {
             if (!_mix.SfxAudible)
             {
@@ -384,7 +396,7 @@ namespace AF.Audio.Unity
             AudioSource source = _voices[voice];
             source.Stop();
             source.clip = clip;
-            source.pitch = 1f; // las notas de fruta grabadas ya van afinadas: sin cambio de tono por código
+            source.pitch = pitch; // las notas de fruta grabadas van a 1f; el combo de sellado aplica escala pentatónica
             source.volume = _mix.SfxGain;
             source.Play();
             _voiceClip[voice] = index;

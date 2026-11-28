@@ -151,7 +151,9 @@ namespace AF.Presentation
                 if (!_runDone[run] && plan.RunBloomMs[run] >= 0f && timeMs >= plan.RunBloomMs[run])
                 {
                     _runDone[run] = true;
-                    AudioCues.PlayFruit(SfxId.Tint, plan.RunTint[run]);
+                    int tint = plan.RunTint[run];
+                    AudioCues.PlayFruit(SfxId.Tint, tint);
+                    IntroAnimation.OnTintDropCapture?.Invoke(plan.RunCuia[run], tint);
                 }
             }
         }

@@ -434,6 +434,10 @@ namespace AF.RemoteConfig
       ""type"": ""bool"",
       ""default"": true
     },
+    ""ui_share_daily_enabled"": {
+      ""type"": ""bool"",
+      ""default"": true
+    },
     ""ui_fruit_line_every_n_levels"": {
       ""type"": ""int"",
       ""default"": 1

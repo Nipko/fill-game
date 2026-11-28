@@ -100,6 +100,7 @@ namespace AF.UI
             }
 
             _streakBar.SetVisible(false);
+            _ambient.SetRiverFull(false, _flow != null && _flow.ReduceMotion);
             _victoryBars.Hide();
             _victoryBarsYield = false;
             _victoryBarsYieldTried = false;
@@ -132,10 +133,11 @@ namespace AF.UI
             bool active = s.HasValue && s.Value.Active;
             if (active)
             {
-                _streakBar.Set(s!.Value.Wins, s.Value.ShieldAvailable, s.Value.RiverFull);
+                _streakBar.Set(s!.Value.Wins, s.Value.ShieldAvailable, s.Value.RiverFull, s.Value.HitsMask);
             }
 
             _streakBar.SetVisible(active);
+            _ambient.SetRiverFull(active && s!.Value.RiverFull, flow.ReduceMotion);
         }
 
         private void StreakFailResolved(LevelFlow flow)
@@ -153,6 +155,7 @@ namespace AF.UI
         private void StreakVictoryPlan(LevelFlow flow)
         {
             _streakBar.SetVisible(false); // la victoria la replica en grande (02 §6)
+            _ambient.SetRiverFull(false, flow.ReduceMotion);
             _nextHoldMs = -1f;
             _victoryBarsYield = false; // con barras, hasta que StreakYieldToSloth decida lo contrario
             _victoryBarsYieldTried = false;
@@ -236,6 +239,11 @@ namespace AF.UI
 
         private void StreakTick(float dtMs)
         {
+            if (_streakBar.Visible)
+            {
+                _streakBar.Tick(dtMs, _flow != null && _flow.ReduceMotion);
+            }
+
             if (_victoryOverlay.gameObject.activeSelf)
             {
                 _victoryBars.Tick(dtMs);

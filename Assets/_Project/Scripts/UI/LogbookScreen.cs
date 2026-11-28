@@ -70,6 +70,12 @@ namespace AF.UI
         /// <summary>Duración de la caída del sello (ms), la del calendario del Reto.</summary>
         public const float StampDropMs = DailyStampCalendar.StampDropMs;
 
+        /// <summary>Duración de la vista previa de una casilla futura en la línea de estado (ms).</summary>
+        public const float PreviewDurationMs = 4000f;
+
+        /// <summary>Duración del rebote suave al espiar una casilla futura (ms).</summary>
+        public const float PreviewPopMs = 220f;
+
         private const float MaxPanelW = 328f;
         private const float Gap = 6f;
         private const float CardH = 72f;
@@ -88,6 +94,7 @@ namespace AF.UI
         private readonly Button[] _cells = new Button[LoginCalendarTable.Days];
         private readonly Image[] _cellPlates = new Image[LoginCalendarTable.Days];
         private readonly TextMeshProUGUI[] _cellDays = new TextMeshProUGUI[LoginCalendarTable.Days];
+        private readonly Image[] _cellIcons = new Image[LoginCalendarTable.Days];
         private readonly Image[] _stamps = new Image[LoginCalendarTable.Days];
         private readonly TextMeshProUGUI _footer;
         private readonly TextMeshProUGUI _status;
@@ -106,6 +113,9 @@ namespace AF.UI
         private float _pulseMs;
         private int _fallingDay;
         private float _dropMs = -1f;
+        private int _previewDay;
+        private float _previewMs;
+        private float _previewPopMs;
 
         /// <summary>Construye la libreta (oculta) bajo <paramref name="host"/>.</summary>
         /// <param name="host">Padre del lienzo.</param>
@@ -136,6 +146,12 @@ namespace AF.UI
                 UiBuilder.Stretch(_cellPlates[i].rectTransform);
                 _cellDays[i] = UiBuilder.Label("N", _cells[i].transform, TextStyle.PlainBold, string.Empty, 14f, Palette.UiWood, TextAlignmentOptions.Center);
                 UiBuilder.Stretch(_cellDays[i].rectTransform);
+                _cellIcons[i] = UiBuilder.Image("Icon", _cells[i].transform, art.IconSeed, Color.white);
+                _cellIcons[i].preserveAspect = true;
+                _cellIcons[i].rectTransform.anchorMin = new Vector2(0.5f, 0f);
+                _cellIcons[i].rectTransform.anchorMax = new Vector2(0.5f, 0f);
+                _cellIcons[i].rectTransform.pivot = new Vector2(0.5f, 0f);
+                _cellIcons[i].gameObject.SetActive(false);
                 _stamps[i] = UiBuilder.Image("Stamp", _cells[i].transform, art.Disc, DailyStampCalendar.StampColor);
                 Image ring = UiBuilder.Image("Ring", _stamps[i].transform, art.Ring, Palette.Cream);
                 UiBuilder.Stretch(ring.rectTransform);
@@ -207,6 +223,24 @@ namespace AF.UI
 
         /// <summary>Texto del botón.</summary>
         public string ButtonText => _buttonLabel.text;
+
+        /// <summary>Reducir movimiento activo (desactiva el rebote de vista previa).</summary>
+        public bool ReduceMotion { get; set; }
+
+        /// <summary>Día futuro que se está espiando en la línea de estado (0 si ninguno).</summary>
+        public int PreviewDay => _previewDay;
+
+        /// <summary>El icono de premio de la casilla <paramref name="day"/> (1-30) está visible.</summary>
+        public bool CellIconVisible(int day)
+        {
+            return _cellIcons[day - 1].gameObject.activeSelf;
+        }
+
+        /// <summary>Sprite del icono de premio de la casilla <paramref name="day"/> (1-30).</summary>
+        public Sprite? CellIconSprite(int day)
+        {
+            return _cellIcons[day - 1].sprite;
+        }
 
         /// <summary>«Seguir» o «Cerrar».</summary>
         public Button CloseButton => _button.Button;
@@ -410,6 +444,24 @@ namespace AF.UI
                 _cells[_snapshot!.NextDay - 1].transform.localScale = new Vector3(s, s, 1f);
             }
 
+            if (_previewPopMs > 0f && _previewDay >= 1 && _previewDay <= LoginCalendarTable.Days)
+            {
+                _previewPopMs = Mathf.Max(0f, _previewPopMs - dtMs);
+                float pt = 1f - (_previewPopMs / PreviewPopMs);
+                float ps = _previewPopMs > 0f ? 1f + (0.06f * Mathf.Sin(pt * Mathf.PI)) : 1f;
+                _cells[_previewDay - 1].transform.localScale = new Vector3(ps, ps, 1f);
+            }
+
+            if (_previewMs > 0f && !_choosing && _snapshot != null)
+            {
+                _previewMs = Mathf.Max(0f, _previewMs - dtMs);
+                if (_previewMs <= 0f)
+                {
+                    _previewDay = 0;
+                    _status.text = LogbookText.Plain(StatusKey(_snapshot.State, _choosing));
+                }
+            }
+
             if (_dropMs >= 0f && _fallingDay > 0)
             {
                 _dropMs += dtMs;
@@ -441,24 +493,133 @@ namespace AF.UI
         private bool PressCell(int day)
         {
             LoginCalendarSnapshot? snap = _snapshot;
-            if (!Visible || _choosing || snap == null || !snap.Ready || day != snap.NextDay)
+            if (!Visible || _choosing || snap == null || day < 1 || day > LoginCalendarTable.Days)
             {
                 return false;
             }
 
-            _choosing = true;
-            _cells[day - 1].transform.localScale = Vector3.one;
-            var items = new Item[MaxItems];
-            for (int c = 0; c < _cards.Length; c++)
+            if (snap.Ready && day == snap.NextDay)
             {
-                int n = Fill(items, 0, snap.Options[c]);
-                _cardItems[c].Set(items, n);
+                _previewDay = 0;
+                _previewMs = 0f;
+                _previewPopMs = 0f;
+                _choosing = true;
+                _cells[day - 1].transform.localScale = Vector3.one;
+                var items = new Item[MaxItems];
+                for (int c = 0; c < _cards.Length; c++)
+                {
+                    int n = Fill(items, 0, snap.Options[c]);
+                    _cardItems[c].Set(items, n);
+                }
+
+                var extras = new Item[2];
+                _extras.Set(extras, FillExtras(extras, 0, snap.Basket, snap.FrameId));
+                Render();
+                return true;
             }
 
-            var extras = new Item[2];
-            _extras.Set(extras, FillExtras(extras, 0, snap.Basket, snap.FrameId));
-            Render();
-            return true;
+            // Casilla futura: espía su premio en la línea de estado sin abrir las tarjetas (T1).
+            if (day > snap.NextDay)
+            {
+                if (_previewDay >= 1 && _previewDay <= LoginCalendarTable.Days)
+                {
+                    _cells[_previewDay - 1].transform.localScale = Vector3.one;
+                }
+
+                _previewDay = day;
+                _previewMs = PreviewDurationMs;
+                _previewPopMs = ReduceMotion ? 0f : PreviewPopMs;
+                _status.text = LogbookText.PreviewDay(day, FormatPreviewSummary(snap.Table.Cell(day)));
+                return true;
+            }
+
+            return false;
+        }
+
+        private string FormatPreviewSummary(LoginCalendarCell cell)
+        {
+            var sb = new System.Text.StringBuilder(48);
+            LoginCalendarReward r = cell.Canon;
+            if (r.Seeds > 0)
+            {
+                sb.Append(LogbookText.Seeds(r.Seeds));
+            }
+
+            for (int k = 0; k < BoosterKinds.Count; k++)
+            {
+                var kind = (BoosterKind)k;
+                int units = r.Stock.Get(kind);
+                if (units > 0)
+                {
+                    if (sb.Length > 0)
+                    {
+                        sb.Append(" · ");
+                    }
+
+                    sb.Append(LogbookText.Units(KeyOf(kind), units));
+                }
+            }
+
+            if ((cell.Extras & LoginCalendarExtras.GrandBasket) != 0)
+            {
+                if (sb.Length > 0)
+                {
+                    sb.Append(" · ");
+                }
+
+                sb.Append(LogbookText.Plain(LogbookText.Keys.ItemGrandBasket));
+            }
+            else if ((cell.Extras & LoginCalendarExtras.Basket) != 0)
+            {
+                if (sb.Length > 0)
+                {
+                    sb.Append(" · ");
+                }
+
+                sb.Append(LogbookText.Plain(LogbookText.Keys.ItemBasket));
+            }
+
+            if ((cell.Extras & LoginCalendarExtras.Frame) != 0)
+            {
+                if (sb.Length > 0)
+                {
+                    sb.Append(" · ");
+                }
+
+                sb.Append(LogbookText.Plain(LogbookText.Keys.ItemFrame));
+            }
+
+            return sb.ToString();
+        }
+
+        private Sprite CellRewardIcon(LoginCalendarCell cell)
+        {
+            if ((cell.Extras & (LoginCalendarExtras.GrandBasket | LoginCalendarExtras.Basket)) != 0)
+            {
+                return _art.EmptyBasket;
+            }
+
+            if (cell.Canon.Stock.Get(BoosterKind.ExtraCuia) > 0)
+            {
+                return _art.IconCuiaPlus;
+            }
+
+            if (cell.Canon.Stock.Get(BoosterKind.Reveal) > 0)
+            {
+                return _art.IconFirefly;
+            }
+
+            if (cell.Canon.Stock.Get(BoosterKind.Hint) > 0)
+            {
+                return _art.IconMorpho;
+            }
+
+            if (cell.Canon.Stock.Get(BoosterKind.Undo) > 0)
+            {
+                return _art.IconUndo;
+            }
+
+            return _art.IconSeed;
         }
 
         // La libreta o las tarjetas, según el estado. sealedDay: la casilla que se acaba de sellar (su página en el pie).
@@ -481,6 +642,9 @@ namespace AF.UI
             _status.text = LogbookText.Plain(StatusKey(snap.State, _choosing));
 
             // Casillas: con la 30 recién sellada (otro ciclo), la libreta enseña el ciclo que se cerró, entero.
+            _previewDay = 0;
+            _previewMs = 0f;
+            _previewPopMs = 0f;
             int sealedUpTo = sealedDay == LoginCalendarTable.Days && snap.NextDay == 1 ? LoginCalendarTable.Days : snap.NextDay - 1;
             _stampedShown.Clear();
             for (int i = 0; i < _cells.Length; i++)
@@ -495,7 +659,13 @@ namespace AF.UI
                 _cells[i].transform.localScale = Vector3.one;
                 if (stamped)
                 {
+                    _cellIcons[i].gameObject.SetActive(false);
                     _stampedShown.Add(day);
+                }
+                else
+                {
+                    _cellIcons[i].sprite = CellRewardIcon(snap.Table.Cell(day));
+                    _cellIcons[i].gameObject.SetActive(true);
                 }
             }
 
@@ -550,6 +720,29 @@ namespace AF.UI
                     rt.sizeDelta = new Vector2(cell + (2f * grow), cell + (2f * grow));
                     rt.anchoredPosition = new Vector2((col * (cell + Gap)) + (cell * 0.5f), -((row * (cell + Gap)) + (cell * 0.5f)));
                     _stamps[i].rectTransform.sizeDelta = new Vector2(cell - 10f, cell - 10f);
+                    bool showIcon = _cellIcons[i].gameObject.activeSelf && (grow > 0f || cell >= 36f || UiBuilder.TextScale <= 1.15f);
+                    if (_cellIcons[i].gameObject.activeSelf != showIcon && !(_stamps[i].gameObject.activeSelf))
+                    {
+                        _cellIcons[i].gameObject.SetActive(showIcon);
+                    }
+
+                    RectTransform dayRt = _cellDays[i].rectTransform;
+                    if (showIcon)
+                    {
+                        dayRt.anchorMin = new Vector2(0f, 0.50f);
+                        dayRt.anchorMax = new Vector2(1f, 0.96f);
+                        dayRt.offsetMin = Vector2.zero;
+                        dayRt.offsetMax = Vector2.zero;
+                        _cellDays[i].fontSize = 11.5f;
+                        float iconDp = Mathf.Clamp(grow > 0f ? 18f : 14f, 11f, (cell + (2f * grow)) * 0.44f);
+                        _cellIcons[i].rectTransform.sizeDelta = new Vector2(iconDp, iconDp);
+                        _cellIcons[i].rectTransform.anchoredPosition = new Vector2(0f, 3f);
+                    }
+                    else
+                    {
+                        UiBuilder.Stretch(dayRt);
+                        _cellDays[i].fontSize = 14f;
+                    }
                 }
 
                 y += gridH + 10f;

@@ -86,6 +86,9 @@ namespace AF.UI
             /// <summary>Botón para cerrar la libreta (la casilla, si no se eligió, queda pendiente).</summary>
             public const string Close = "logbook_close";
 
+            /// <summary>Vista previa al tocar una casilla futura: «Día {d}: {reward}».</summary>
+            public const string PreviewDay = "logbook_preview_day";
+
             /// <summary>
             /// La fila «Bitácora · elige tu premio» del panel de la victoria (D-033, añadido del 2026-10-20, punto 5; cierre de B11): abre
             /// la libreta encima de la victoria.
@@ -132,6 +135,12 @@ namespace AF.UI
         public static string FrameReveal(int world)
         {
             return Loc.T(Keys.FrameReveal, LocArgs.Of("world", UiText.WorldName(world)));
+        }
+
+        /// <summary>«Día {d}: {reward}» al tocar una casilla futura.</summary>
+        public static string PreviewDay(int day, string reward)
+        {
+            return Loc.T(Keys.PreviewDay, LocArgs.OfDigits("d", day).And("reward", reward));
         }
 
         /// <summary>Texto sin argumentos.</summary>

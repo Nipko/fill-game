@@ -70,6 +70,7 @@ namespace AF.UI
         private readonly TextMeshProUGUI _reward;
         private readonly TextMeshProUGUI _status;
         private readonly ReliefParts _double;
+        private readonly ReliefParts _share;
         private readonly ReliefParts _home;
         private readonly List<int> _stampedShown = new List<int>(31);
         private int _days;
@@ -80,7 +81,7 @@ namespace AF.UI
         private float _fallAlpha = 1f;
 
         /// <summary>Construye el calendario (oculto) en su lienzo propio bajo <paramref name="host"/>.</summary>
-        public DailyStampCalendar(Transform host, ProceduralArt art, Action onHome, Action onDoubleHarvest)
+        public DailyStampCalendar(Transform host, ProceduralArt art, Action onHome, Action onDoubleHarvest, Action? onShare = null)
         {
             _art = art ?? throw new ArgumentNullException(nameof(art));
             if (onHome == null)
@@ -92,6 +93,8 @@ namespace AF.UI
             {
                 throw new ArgumentNullException(nameof(onDoubleHarvest));
             }
+
+            Action shareAction = onShare ?? (() => { });
 
             _canvas = new OverlayCanvas("DailyCalendarCanvas", host, SortingOrder);
             ModalKit.Dim("Dim", _canvas.Root, 0.55f);
@@ -126,6 +129,8 @@ namespace AF.UI
             _status = ModalKit.Line("Status", _panel, string.Empty, 15f, Palette.UiInk);
 
             _double = ModalKit.Cta("DoubleHarvest", _panel, art.CtaWood, TextStyle.CtaWater, DailyText.DoubleHarvestLabel, 18f, onDoubleHarvest, out _);
+            _share = ModalKit.Cta("Share", _panel, art.CtaWood, TextStyle.CtaWater, DailyText.ShareLabel, 18f, shareAction, out _);
+            _share.Button.gameObject.SetActive(false);
             _home = ModalKit.Cta("Home", _panel, art.CtaLeafLarge, TextStyle.CtaLeaf, DailyText.HomeLabel, 20f, onHome, out _);
             _canvas.Canvas.gameObject.SetActive(false);
         }
@@ -160,11 +165,17 @@ namespace AF.UI
         /// <summary>Se ve el botón Cosecha doble (nunca hasta E9).</summary>
         public bool DoubleHarvestShown => _double.Button.gameObject.activeSelf;
 
+        /// <summary>Se ve el botón «Compartir» (D-070).</summary>
+        public bool ShareShown => _share.Button.gameObject.activeSelf;
+
         /// <summary>Botón «Inicio».</summary>
         public Button HomeButton => _home.Button;
 
         /// <summary>Botón Cosecha doble.</summary>
         public Button DoubleHarvestButton => _double.Button;
+
+        /// <summary>Botón «Compartir» (D-070).</summary>
+        public Button ShareButton => _share.Button;
 
         /// <summary>Lienzo.</summary>
         public Canvas Canvas => _canvas.Canvas;
@@ -182,7 +193,7 @@ namespace AF.UI
         /// Nivel en que se desbloquea la Pororoca si aún no se puede usar (R-Q14 a: entra en el stock y espera; el calendario lo
         /// dice), o 0 si ya se puede.
         /// </param>
-        public void Show(DateTime date, DailyChallengeRecord record, DailyClaimReport? claim, bool offerDoubleHarvest, int shuffleUnlockLevel = 0)
+        public void Show(DateTime date, DailyChallengeRecord record, DailyClaimReport? claim, bool offerDoubleHarvest, int shuffleUnlockLevel = 0, bool offerShare = false)
         {
             if (record == null)
             {
@@ -272,6 +283,7 @@ namespace AF.UI
             _status.gameObject.SetActive(status.Length > 0);
             bool offerDouble = DoubleHarvestHookReady && offerDoubleHarvest && claim.HasValue && claim.Value.SeedsPaid > 0;
             _double.Button.gameObject.SetActive(offerDouble);
+            _share.Button.gameObject.SetActive(offerShare);
             Layout();
             _canvas.Canvas.gameObject.SetActive(true);
         }
@@ -398,6 +410,12 @@ namespace AF.UI
             {
                 ModalKit.Place(_double, 36f, y, PanelW - 72f);
                 y += ModalKit.HeightOf(_double) + 8f;
+            }
+
+            if (_share.Button.gameObject.activeSelf)
+            {
+                ModalKit.Place(_share, 36f, y, PanelW - 72f);
+                y += ModalKit.HeightOf(_share) + 8f;
             }
 
             ModalKit.Place(_home, 36f, y, PanelW - 72f);

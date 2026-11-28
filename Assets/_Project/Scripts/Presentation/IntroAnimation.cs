@@ -385,8 +385,15 @@ namespace AF.Presentation
         /// <see cref="Input"/>), bloquea las vistas y las deja vacías y secas en su sitio. <paramref name="water"/> es el agua
         /// base del mundo (07 §2.1).
         /// </summary>
+        /// <summary>Gancho opcional del modo de captura (T5, solo desarrollo): arranca la intro con totalMs.</summary>
+        public static Action<int>? OnTintStartCapture;
+
+        /// <summary>Gancho opcional del modo de captura (T5, solo desarrollo): cae una gota de fruta (cuia, tinte).</summary>
+        public static Action<int, int>? OnTintDropCapture;
+
         public void Start(CuiaView[] views, BoardState board, Color water, int totalMs)
         {
+            OnTintStartCapture?.Invoke(totalMs);
             Complete(false);
             Clear();
             _views = views;

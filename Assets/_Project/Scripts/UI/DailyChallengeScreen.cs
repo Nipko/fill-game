@@ -116,6 +116,9 @@ namespace AF.UI
         private double _playMs;
         private string? _levelStartBoard;
         private int _levelStartBand;
+        private int _pours;
+        private int _aids;
+        private readonly System.Collections.Generic.List<int> _boardTints = new System.Collections.Generic.List<int>(16);
         private bool _won;
         private bool _calendarFromCard;
 
@@ -128,7 +131,7 @@ namespace AF.UI
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _onClosed = onClosed ?? throw new ArgumentNullException(nameof(onClosed));
             _actions = new DailyGameActions(this);
-            _calendar = new DailyStampCalendar(host, art, () => LeaveCalendar(), () => PressDoubleHarvest());
+            _calendar = new DailyStampCalendar(host, art, () => LeaveCalendar(), () => PressDoubleHarvest(), () => PressShare());
         }
 
         /// <summary>Hay una partida (o el calendario desde la tarjeta) abierta.</summary>
@@ -148,6 +151,21 @@ namespace AF.UI
 
         /// <summary>Se ganó el Reto del día <c>yyyy-MM-dd</c> (D-046: la Liga apunta <c>d:&lt;día&gt;</c>). Lo fija <c>GameBootstrap</c>.</summary>
         public Action<string>? DayWon { get; set; }
+
+        /// <summary>Hoja nativa de compartir (D-070; por defecto <see cref="NativeShareSheet.Instance"/>).</summary>
+        public IShareSheet ShareSheet { get; set; } = NativeShareSheet.Instance;
+
+        /// <summary>Clave de Remote Config <c>ui_share_daily_enabled</c> (D-070; default true).</summary>
+        public bool ShareEnabled { get; set; } = true;
+
+        /// <summary>Callback al tocar «Compartir» (analítica <c>af_share</c>: date, band, pours, aids).</summary>
+        public Action<string, int, int, int>? Shared { get; set; }
+
+        /// <summary>Vertidos contados en la partida actual del Reto (D-070).</summary>
+        public int PoursCount => _pours;
+
+        /// <summary>Ayudas (comodines) usadas en la partida actual del Reto (D-070).</summary>
+        public int AidsCount => _aids;
 
         /// <summary>Almacén de la partida abierta (R-Q4), o null.</summary>
         public DailyLevelStateStore? StateStore => _stateStore;
@@ -252,6 +270,9 @@ namespace AF.UI
             _won = false;
             _msCarry = 0f;
             _playMs = 0d;
+            _pours = 0;
+            _aids = 0;
+            CaptureBoardTints(board);
             LastClaim = null;
             LastClaimOutcome = null;
             HarvestDoubled = false;
@@ -297,7 +318,11 @@ namespace AF.UI
             }
 
             _calendarFromCard = true;
-            _calendar.Show(_context.Clock.LocalDate(), _context.DailyStore.Load(), null, false);
+            DateTime today = _context.Clock.LocalDate();
+            DailyChallengeRecord rec = _context.DailyStore.Load();
+            bool stampedToday = string.Equals(rec.StampsMonth, today.ToString("yyyy'-'MM", System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
+                && rec.StampDays.Contains(today.Day);
+            _calendar.Show(today, rec, null, false, 0, ShareEnabled && stampedToday);
             return true;
         }
 
@@ -477,18 +502,26 @@ namespace AF.UI
         /// <inheritdoc />
         public void OnTap(TapResult result)
         {
+            if (result.Kind == TapKind.Poured)
+            {
+                _pours++;
+            }
+
             RequireView().OnTap(result);
         }
 
         /// <inheritdoc />
         public void OnUndo(Pour undone, bool fromStuckModal)
         {
+            _aids++;
             RequireView().OnUndo(undone, fromStuckModal);
         }
 
         /// <inheritdoc />
         public void OnRestart(bool fromStuckModal)
         {
+            _pours = 0;
+            _aids = 0;
             RequireView().OnRestart(fromStuckModal);
         }
 
@@ -517,7 +550,44 @@ namespace AF.UI
             // desbloquea, el calendario lo dice.
             LevelFlow? flow = _flow;
             int shuffleUnlock = flow != null && flow.LevelNumber < flow.Boosters.ShuffleUnlockLevel ? flow.Boosters.ShuffleUnlockLevel : 0;
-            _calendar.Show(_context.Clock.LocalDate(), _context.DailyStore.Load(), LastClaim, DoubleHarvestOffered, shuffleUnlock);
+            _calendar.Show(_context.Clock.LocalDate(), _context.DailyStore.Load(), LastClaim, DoubleHarvestOffered, shuffleUnlock, ShareEnabled);
+        }
+
+        /// <summary>Abre la hoja nativa de compartir con el resumen del Reto del río (D-070).</summary>
+        public bool PressShare()
+        {
+            if (!ShareEnabled || !_calendar.Visible || !_calendar.ShareShown)
+            {
+                return false;
+            }
+
+            DateTime date = _context.Clock.LocalDate();
+            DailyChallengeRecord rec = _context.DailyStore.Load();
+            int band = _levelStartBand > 0 ? _levelStartBand : _service.TodaySlot(_context.CampaignProgress.MaxLevel).Band;
+            string header = DailyText.ShareHeader(date, band);
+            string stats = DailyText.ShareStats(_pours, _aids, rec.StreakDays);
+            string message = DailyShareFormatter.Format(header, _boardTints, stats);
+            bool sent = ShareSheet.ShareText(message, DailyText.ShareChooserTitle);
+            Shared?.Invoke(ClockExtensions.FormatDateKey(date), band, _pours, _aids);
+            return sent;
+        }
+
+        private void CaptureBoardTints(LevelDefinition board)
+        {
+            _boardTints.Clear();
+            AF.Core.Board.BoardState state = board.CreateBoard();
+            for (int i = 0; i < state.Count; i++)
+            {
+                AF.Core.Board.Cuia cuia = state[i];
+                for (int d = 0; d < cuia.Count; d++)
+                {
+                    int tint = cuia.ColorAt(d);
+                    if (tint > 0 && tint != AF.Core.Board.Cuia.MudColor && !_boardTints.Contains(tint))
+                    {
+                        _boardTints.Add(tint);
+                    }
+                }
+            }
         }
 
         /// <inheritdoc />
@@ -529,6 +599,7 @@ namespace AF.UI
         /// <inheritdoc />
         public void OnCuiaAdded(int index, AddedCuiaKind kind)
         {
+            _aids++;
             RequireView().OnCuiaAdded(index, kind);
         }
 
@@ -584,6 +655,11 @@ namespace AF.UI
         /// <inheritdoc />
         public void OnHint(in HintResult result)
         {
+            if (result.HasMove)
+            {
+                _aids++;
+            }
+
             RequireView().OnHint(in result);
         }
 
@@ -614,6 +690,7 @@ namespace AF.UI
         /// <inheritdoc />
         public void OnRevealed(int cuia, int layerMask)
         {
+            _aids++;
             RequireView().OnRevealed(cuia, layerMask);
         }
 

@@ -12,7 +12,7 @@ namespace AF.LiveOps
     /// </summary>
     public sealed class LoginCalendarSnapshot
     {
-        internal LoginCalendarSnapshot(int cycle, int nextDay, LoginCalendarState state, LoginCalendarCell cell, LoginCalendarReward[] options, BasketContents basket, string? frameId)
+        internal LoginCalendarSnapshot(int cycle, int nextDay, LoginCalendarState state, LoginCalendarCell cell, LoginCalendarReward[] options, BasketContents basket, string? frameId, LoginCalendarTable? table = null)
         {
             Cycle = cycle;
             NextDay = nextDay;
@@ -21,7 +21,11 @@ namespace AF.LiveOps
             Options = options;
             Basket = basket;
             FrameId = frameId;
+            Table = table ?? LoginCalendarTable.Default;
         }
+
+        /// <summary>Tabla completa del ciclo (para vista previa e iconos de casillas futuras).</summary>
+        public LoginCalendarTable Table { get; }
 
         /// <summary>Ciclo en curso (pie «Ciclo {c}»).</summary>
         public int Cycle { get; }
@@ -203,7 +207,7 @@ namespace AF.LiveOps
             LoginCalendarCell cell = _config.EcoCalendarTableV2.Cell(record.NextDay);
             var options = new LoginCalendarReward[LoginCalendarTable.Choices];
             LoginCalendarRules.ResolveOptions(cell, unlocks, options);
-            return new LoginCalendarSnapshot(record.Cycle, record.NextDay, state, cell, options, BasketFor(cell, maxLevel), FrameFor(cell, world));
+            return new LoginCalendarSnapshot(record.Cycle, record.NextDay, state, cell, options, BasketFor(cell, maxLevel), FrameFor(cell, world), _config.EcoCalendarTableV2);
         }
 
         /// <summary>

@@ -153,6 +153,15 @@ namespace AF.Presentation
         private float _shakeElapsed = -1f;
         private float _sealElapsed = -1f;
         private bool _sealDropsDone;
+        private int _sealComboStep;
+        private float _blockerPulseMs = -1f;
+        private const float BlockerPulseDurationMs = 240f;
+
+        /// <summary>
+        /// Gancho opcional del modo de captura (T5, solo builds de desarrollo): se avisa al arrancar la animación de sellado
+        /// con (índice de cuia, tinte de la dosis superior, paso de combo 0-4). Null en producción (cero coste).
+        /// </summary>
+        public static Action<int, int, int>? OnSealCapture;
         private float _fxDelay = -1f;
         private float _fxElapsed = -1f;
         private bool _sealed;
@@ -685,7 +694,9 @@ namespace AF.Presentation
             if (_sealElapsed < 0f || ms < _sealElapsed)
             {
                 _sealDropsDone = false;
-                AudioCues.Seal(); // AU1: maracá y tapa (la tapa cae a los 100-250 ms, con el «plop» del sonido) y su háptico ligero
+                _sealComboStep = AudioCues.Seal(Time.unscaledTimeAsDouble); // AU1 + T3: escala pentatónica en combos de sellado
+                int topTint = _shownCuia.Count > 0 ? _shownCuia.ColorAt(_shownCuia.Count - 1) : 0;
+                OnSealCapture?.Invoke(Index, topTint, _sealComboStep);
             }
 
             _sealed = true;
@@ -707,17 +718,23 @@ namespace AF.Presentation
             if (ring)
             {
                 float t = (ms - 250f) / (SealMs - 250f);
+                float comboScale = 1f + (Mathf.Min(_sealComboStep, 3) * 0.08f);
                 _glow.color = new Color(RingColor.r, RingColor.g, RingColor.b, 0.9f * (1f - (t * t)));
-                _glow.rectTransform.localScale = Vector3.one * Mathf.Lerp(0.8f, 1.25f, Ease.Out(t));
+                _glow.rectTransform.localScale = Vector3.one * (Mathf.Lerp(0.8f, 1.25f, Ease.Out(t)) * comboScale);
                 float star = t < 0.4f ? Mathf.Lerp(0f, 1.2f, t / 0.4f) : Mathf.Lerp(1.2f, 0f, (t - 0.4f) / 0.6f);
-                _star.rectTransform.localScale = Vector3.one * star;
+                _star.rectTransform.localScale = Vector3.one * (star * comboScale);
                 _star.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f * t);
                 _star.color = new Color(1f, 0.98f, 0.9f, Mathf.Clamp01(star));
                 if (!_sealDropsDone && _fx != null)
                 {
                     _sealDropsDone = true;
                     Color tint = _doseColor.Length > 0 ? _doseColor[Capacity - 1] : Color.white;
-                    _fx.SealDrops(FootPosition + BodyOffset + new Vector2(0f, HeightU * _u), tint, _u);
+                    Vector2 rim = FootPosition + BodyOffset + new Vector2(0f, HeightU * _u);
+                    _fx.SealDrops(rim, tint, _u);
+                    if (_sealComboStep >= 1)
+                    {
+                        _fx.Sparkles(rim, ColorMath.Lighten(tint, 0.35f), Mathf.Min(1 + _sealComboStep, 4), _u);
+                    }
                 }
             }
 
@@ -725,6 +742,21 @@ namespace AF.Presentation
             {
                 SetSealed(true);
             }
+        }
+
+        /// <summary>
+        /// Micro-pulso educativo sobre el overlay de una mecánica bloqueada tras dos rechazos seguidos (T3, fiel a D-002: sin
+        /// texto ni resaltado de destinos). Devuelve true si la cuia tenía mecánica activa.
+        /// </summary>
+        public bool PulseBlocker()
+        {
+            if (_shownCuia.Mechanic == MechanicType.None)
+            {
+                return false;
+            }
+
+            _blockerPulseMs = 0f;
+            return true;
         }
 
         /// <summary>
@@ -1153,6 +1185,21 @@ namespace AF.Presentation
             else
             {
                 HopOffset(dtMs);
+            }
+
+            if (_blockerPulseMs >= 0f)
+            {
+                _blockerPulseMs += dtMs;
+                float s = _blockerPulseMs < BlockerPulseDurationMs
+                    ? 1f + (0.14f * Mathf.Sin((_blockerPulseMs / BlockerPulseDurationMs) * Mathf.PI))
+                    : 1f;
+                if (_blockerPulseMs >= BlockerPulseDurationMs)
+                {
+                    _blockerPulseMs = -1f;
+                }
+
+                _host.BodyFront.localScale = new Vector3(s, s, 1f);
+                _host.SlotFront.localScale = new Vector3(s, s, 1f);
             }
 
             _liquid.TickRipple(dtMs);

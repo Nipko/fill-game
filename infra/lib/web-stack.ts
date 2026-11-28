@@ -81,10 +81,20 @@ export function webRuntimeConfig(_config: AfConfig, hasApi: boolean): WebRuntime
   return hasApi ? { deleteEnabled: true, apiBase: '' } : { deleteEnabled: false };
 }
 
-/** Reescribe /ruta/ y /ruta a /ruta/index.html (las páginas de F1-3 van por carpeta de idioma). */
+/** Reescribe /ruta/ y /ruta a /ruta/index.html, y redirige /r al enlace de tienda con UTM (D-070). */
 const INDEX_REWRITE = `function handler(event) {
   var request = event.request;
   var uri = request.uri;
+  if (uri === '/r' || uri === '/r/') {
+    return {
+      statusCode: 302,
+      statusDescription: 'Found',
+      headers: {
+        location: { value: 'https://play.google.com/store/apps/details?id=com.parallext.tintalu&referrer=utm_source%3Dshare%26utm_medium%3Dreto%26utm_campaign%3Ddaily' },
+        'cache-control': { value: 'public, max-age=3600' },
+      },
+    };
+  }
   if (uri.endsWith('/')) {
     request.uri = uri + 'index.html';
   } else if (uri.lastIndexOf('.') < uri.lastIndexOf('/')) {

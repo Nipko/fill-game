@@ -133,6 +133,7 @@ namespace AF.Analytics
             E("af_calendar_claim", "day", "reward_type", "reward_value", "days_missed_before", "choice", "cycle"), // choice y cycle: D-033 (B4)
             E("af_piggy", "state", "seeds_inside"),
             E("af_daily_challenge", "date", "result", "t_ms", "murky_bonus", "streak_days"),
+            E("af_share", "surface", "date", "band", "result", "pours", "aids"),
             E("af_river_fact_shown", "fact_id", "dismissed_ms"),
             E("af_fact_page_open", "tint_id", "unlocked"),
             E("af_map_open", "source", "stop", "world"),

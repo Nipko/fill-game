@@ -75,6 +75,27 @@ namespace AF.UI
 
             /// <summary>Prefijo de los meses abreviados: <c>month_short_01</c> … <c>month_short_12</c>.</summary>
             public const string MonthShortPrefix = "month_short_";
+
+            /// <summary>Botón «Compartir» en el calendario del Reto (D-070).</summary>
+            public const string ShareButton = "daily_share_button";
+
+            /// <summary>Título del selector de compartir de Android (D-070).</summary>
+            public const string ShareChooser = "daily_share_chooser";
+
+            /// <summary>Cabecera del texto compartido (D-070).</summary>
+            public const string ShareHeader = "daily_share_header";
+
+            /// <summary>Vertidos en el texto compartido (D-070).</summary>
+            public const string SharePours = "daily_share_pours";
+
+            /// <summary>Ayudas usadas en el texto compartido (D-070).</summary>
+            public const string ShareAids = "daily_share_aids";
+
+            /// <summary>«sin ayudas» en el texto compartido (D-070).</summary>
+            public const string ShareNoAids = "daily_share_no_aids";
+
+            /// <summary>«racha {n}» en el texto compartido (D-070, solo si n ≥ 2).</summary>
+            public const string ShareStreak = "daily_share_streak";
         }
 
         private static readonly string[] MonthKeys =
@@ -98,6 +119,13 @@ namespace AF.UI
         /// <c>LocTablesTests.UiTextKeys</c>). Cuando E5b esté integrado, pasan a <see cref="NewKeys"/>.
         /// </summary>
         public static readonly string[] E5bKeys = { Keys.Teaser, Keys.NoCanoesDaily };
+
+        /// <summary>Claves de D-070 (compartir el Reto del río).</summary>
+        public static readonly string[] ShareKeys =
+        {
+            Keys.ShareButton, Keys.ShareChooser, Keys.ShareHeader, Keys.SharePours,
+            Keys.ShareAids, Keys.ShareNoAids, Keys.ShareStreak,
+        };
 
         /// <summary>Claves que ya existen en <c>strings.csv</c> y se reutilizan con su mismo sentido.</summary>
         public static readonly string[] ReusedKeys = { Keys.Play, Keys.Home, Keys.DoubleHarvest };
@@ -162,6 +190,31 @@ namespace AF.UI
         public static string StreakRewardLocked(int level)
         {
             return Loc.T(Keys.StreakRewardLocked, LocArgs.OfDigits("level", level));
+        }
+
+        /// <summary>«Compartir» (D-070).</summary>
+        public static string ShareLabel => Loc.T(Keys.ShareButton);
+
+        /// <summary>Título del selector de compartir (D-070).</summary>
+        public static string ShareChooserTitle => Loc.T(Keys.ShareChooser);
+
+        /// <summary>Primera línea del texto compartido: «Tintalú · Reto del río · 7 nov 🌊🌊» (D-070).</summary>
+        public static string ShareHeader(DateTime date, int band)
+        {
+            return Loc.T(
+                Keys.ShareHeader,
+                LocArgs.Of("title", Title)
+                    .And("date", DateShort(date))
+                    .And("waves", AF.LiveOps.DailyShareFormatter.WavesForBand(band)));
+        }
+
+        /// <summary>Línea de estadísticas del texto compartido: «✅ 14 vertidos · sin ayudas · racha 5» (D-070).</summary>
+        public static string ShareStats(int pours, int aids, int streakDays)
+        {
+            string p = Loc.T(Keys.SharePours, LocArgs.OfDigits("n", Math.Max(0, pours)));
+            string a = aids <= 0 ? Loc.T(Keys.ShareNoAids) : Loc.T(Keys.ShareAids, LocArgs.OfDigits("n", aids));
+            string? s = streakDays >= 2 ? Loc.T(Keys.ShareStreak, LocArgs.OfDigits("n", streakDays)) : null;
+            return AF.LiveOps.DailyShareFormatter.StatsLine(p, a, s);
         }
 
         /// <summary>Texto del estado de la tarjeta.</summary>

@@ -13,6 +13,9 @@ namespace AF.Audio
         /// <summary>Suena <paramref name="id"/> (afinado a la fruta <paramref name="tint"/> si el efecto lo va).</summary>
         void Play(SfxId id, int tint);
 
+        /// <summary>Suena el sellado (<see cref="SfxId.Seal"/>) con tono pentatónico ascendente según <paramref name="comboStep"/> (0-4).</summary>
+        void PlaySeal(int comboStep);
+
         /// <summary>Empieza el chorro <paramref name="voice"/> (bucle), con el destino lleno en <paramref name="level"/> (0-1).</summary>
         void PourBegin(int voice, float level);
 
@@ -136,6 +139,11 @@ namespace AF.Audio
         }
 
         /// <inheritdoc />
+        public void PlaySeal(int comboStep)
+        {
+        }
+
+        /// <inheritdoc />
         public void PourBegin(int voice, float level)
         {
         }
@@ -203,6 +211,25 @@ namespace AF.Audio
         public const string Synth = "synth";
     }
 
+    /// <summary>Escala pentatónica mayor de Do para sellados consecutivos dentro de la ventana de combo (T3).</summary>
+    public static class SealCombo
+    {
+        /// <summary>Ventana de combo entre sellados consecutivos (segundos).</summary>
+        public const double WindowSeconds = 4.5d;
+
+        /// <summary>Paso máximo de combo (5 notas: 0..4).</summary>
+        public const int MaxStep = 4;
+
+        private static readonly int[] Semitones = { 0, 2, 4, 7, 9 };
+
+        /// <summary>Multiplicador de tono para <paramref name="step"/> (0-4).</summary>
+        public static float PitchForStep(int step)
+        {
+            int clamped = step < 0 ? 0 : step > MaxStep ? MaxStep : step;
+            return (float)Math.Pow(2d, Semitones[clamped] / 12d);
+        }
+    }
+
     /// <summary>
     /// Fachada única de los ganchos de audio (tarea AU1): cada gancho del juego es una línea, <c>AudioCues.Play(SfxId.Seal)</c> o
     /// similar, que va al servicio instalado (<see cref="Install"/>; mudo hasta entonces). Estática y sin asignaciones, para
@@ -212,6 +239,18 @@ namespace AF.Audio
     public static class AudioCues
     {
         private static IAudioService s_service = NullAudioService.Instance;
+        private static int s_sealCombo;
+        private static double s_lastSealSeconds = -100d;
+
+        /// <summary>Paso actual del combo de sellado (0-4; tests).</summary>
+        public static int SealComboStep => s_sealCombo;
+
+        /// <summary>Reinicia el combo de sellado (al cargar/reiniciar nivel o usar Marea).</summary>
+        public static void ResetSealCombo()
+        {
+            s_sealCombo = 0;
+            s_lastSealSeconds = -100d;
+        }
 
         /// <summary>El servicio instalado.</summary>
         public static IAudioService Service => s_service;
@@ -271,8 +310,37 @@ namespace AF.Audio
         /// <summary>Cuia sellada: <c>sfx_seal</c> y su háptico ligero (02 §4; 07 §9.2).</summary>
         public static void Seal()
         {
-            Play(SfxId.Seal);
+            Seal(-1d);
+        }
+
+        /// <summary>
+        /// Cuia sellada con combo pentatónico (T3): si el sellado ocurre dentro de <see cref="SealCombo.WindowSeconds"/> del
+        /// anterior, sube el paso (0..4) y afina <c>sfx_seal</c>. Devuelve el paso usado.
+        /// </summary>
+        public static int Seal(double nowSeconds)
+        {
+            if (nowSeconds >= 0d)
+            {
+                if (nowSeconds >= s_lastSealSeconds && (nowSeconds - s_lastSealSeconds) <= SealCombo.WindowSeconds)
+                {
+                    s_sealCombo = s_sealCombo < SealCombo.MaxStep ? s_sealCombo + 1 : SealCombo.MaxStep;
+                }
+                else
+                {
+                    s_sealCombo = 0;
+                }
+
+                s_lastSealSeconds = nowSeconds;
+            }
+            else
+            {
+                s_sealCombo = 0;
+            }
+
+            Serial++;
+            s_service.PlaySeal(s_sealCombo);
             s_service.Haptic(HapticKind.Seal);
+            return s_sealCombo;
         }
 
         /// <summary>Empieza el chorro <paramref name="voice"/>: <c>sfx_pour_start</c> y el bucle.</summary>

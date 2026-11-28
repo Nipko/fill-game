@@ -34,16 +34,27 @@ namespace AF.UI
         /// <summary>Ancho máximo del tablero en tableta (02 §5: «el tablero se centra a 480 dp»).</summary>
         public const float MaxBoardWidthDp = 480f;
 
+        /// <summary>Lado de los medallones de hito sobre la barra (dp).</summary>
+        public const float MedalDp = 16f;
+
+        /// <summary>Periodo del pulso del siguiente hito a 1 victoria (ms).</summary>
+        public const float PulsePeriodMs = 1600f;
+
         private readonly RectTransform _root;
         private readonly Image _edge;
         private readonly Image _track;
         private readonly Image _fill;
         private readonly Image[] _notches = new Image[3];
+        private readonly Image[] _medalBg = new Image[3];
+        private readonly Image[] _medalRing = new Image[3];
+        private readonly Image[] _medalIcons = new Image[3];
         private readonly Image _leaf;
         private int _wins = -1;
         private int _shield = -1;
         private int _river = -1;
+        private int _hitsMask = -1;
         private float _height;
+        private float _pulseMs;
 
         public StreakBar(Transform parent, ProceduralArt art)
         {
@@ -58,6 +69,22 @@ namespace AF.UI
             for (int i = 0; i < _notches.Length; i++)
             {
                 _notches[i] = UiBuilder.Image("Notch" + (i + 1), _track.transform, null, Palette.FamilyWater.Outline);
+            }
+
+            Sprite[] icons = { art.IconSeed, art.EmptyBasket, art.IconCuiaPlus };
+            for (int i = 0; i < _medalBg.Length; i++)
+            {
+                _medalBg[i] = UiBuilder.Image("Medal" + (i + 1), _root, art.Disc, Palette.Cream);
+                _medalBg[i].rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                _medalRing[i] = UiBuilder.Image("Ring", _medalBg[i].transform, art.Ring, Palette.FamilyWater.Outline);
+                UiBuilder.Stretch(_medalRing[i].rectTransform);
+                _medalIcons[i] = UiBuilder.Image("Icon", _medalBg[i].transform, icons[i], Color.white);
+                _medalIcons[i].preserveAspect = true;
+                RectTransform irt = _medalIcons[i].rectTransform;
+                irt.anchorMin = new Vector2(0.18f, 0.18f);
+                irt.anchorMax = new Vector2(0.82f, 0.82f);
+                irt.offsetMin = Vector2.zero;
+                irt.offsetMax = Vector2.zero;
             }
 
             _leaf = UiBuilder.Image("Shield", _root, art.LilyPad, Color.white);
@@ -86,6 +113,35 @@ namespace AF.UI
         /// <summary>La Hoja escudo (tests).</summary>
         public RectTransform LeafRect => _leaf.rectTransform;
 
+        /// <summary>Rectángulo del medallón de hito <paramref name="index"/> (0 = 3, 1 = 6, 2 = 10; tests).</summary>
+        public RectTransform MedalRect(int index) => _medalBg[index].rectTransform;
+
+        /// <summary>El hito <paramref name="index"/> ya se cobró hoy.</summary>
+        public bool IsMilestoneClaimed(int index) => _hitsMask >= 0 && (_hitsMask & (1 << index)) != 0;
+
+        /// <summary>Índice (0-2) del hito a 1 victoria que pulsa ahora, o -1 si ninguno.</summary>
+        public int NextPulsingMilestone
+        {
+            get
+            {
+                if (_wins < 0)
+                {
+                    return -1;
+                }
+
+                for (int i = 0; i < 3; i++)
+                {
+                    int m = MilestoneAt(i);
+                    if (_wins == m - 1 && !IsMilestoneClaimed(i))
+                    {
+                        return i;
+                    }
+                }
+
+                return -1;
+            }
+        }
+
         /// <summary>Muestra u oculta la barra (solo si cambia).</summary>
         public void SetVisible(bool visible)
         {
@@ -96,12 +152,12 @@ namespace AF.UI
         }
 
         /// <summary>El estado que enseña (la barra, la hoja de hoy y el río crecido); solo repinta si cambia.</summary>
-        public void Set(int wins, bool shield, bool riverFull)
+        public void Set(int wins, bool shield, bool riverFull, int hitsMask = 0)
         {
             wins = Mathf.Clamp(wins, 0, StreakRecord.MaxWins);
             int s = shield ? 1 : 0;
             int r = riverFull ? 1 : 0;
-            if (wins == _wins && s == _shield && r == _river)
+            if (wins == _wins && s == _shield && r == _river && hitsMask == _hitsMask)
             {
                 return;
             }
@@ -109,10 +165,36 @@ namespace AF.UI
             _wins = wins;
             _shield = s;
             _river = r;
+            _hitsMask = hitsMask;
             _leaf.gameObject.SetActive(shield);
-            // El río crecido [P]: el agua más clara mientras dura la Cosecha doble sin anuncio (02 §5 no fija su dibujo).
-            _fill.color = riverFull ? (Color)Palette.FamilyWater.Light : (Color)Palette.FamilyWater.Base;
+            // El río crecido [P]: el agua más clara y cálida mientras dura la Cosecha doble sin anuncio.
+            _fill.color = riverFull
+                ? Color.Lerp((Color)Palette.FamilyWater.Light, Palette.UiAmber, 0.28f)
+                : (Color)Palette.FamilyWater.Base;
+            ApplyMedals();
             PlaceFill();
+        }
+
+        /// <summary>Avanza el pulso suave del siguiente hito a 1 victoria (sin asignaciones).</summary>
+        public void Tick(float dtMs, bool reduceMotion)
+        {
+            int next = NextPulsingMilestone;
+            if (reduceMotion || next < 0)
+            {
+                for (int i = 0; i < _medalBg.Length; i++)
+                {
+                    _medalBg[i].rectTransform.localScale = Vector3.one;
+                }
+
+                return;
+            }
+
+            _pulseMs = (_pulseMs + dtMs) % PulsePeriodMs;
+            float s = 1.06f + (0.06f * Mathf.Sin((_pulseMs / PulsePeriodMs) * Mathf.PI * 2f));
+            for (int i = 0; i < _medalBg.Length; i++)
+            {
+                _medalBg[i].rectTransform.localScale = i == next ? new Vector3(s, s, 1f) : Vector3.one;
+            }
         }
 
         /// <summary>
@@ -127,17 +209,59 @@ namespace AF.UI
             UiBuilder.Place(_root, 0f, 0f, canvasW, bottom + LeafDp);
             UiBuilder.Place(_edge.rectTransform, x - 1f, top - 1f, WidthDp + 2f, _height + 2f);
             UiBuilder.Place(_track.rectTransform, x, top, WidthDp, _height);
+            float medalCenterX = Mathf.Min(x + (WidthDp * 0.5f), canvasW - (MedalDp * 0.5f));
             for (int i = 0; i < _notches.Length; i++)
             {
                 // Muescas en los hitos 3, 6 y 10 (02 §5), contadas desde el pie.
-                int m = i == 0 ? StreakRecord.HitSeeds : i == 1 ? StreakRecord.HitBasket : StreakRecord.HitRiver;
+                int m = MilestoneAt(i);
                 float y = _height - (_height * m / StreakRecord.MaxWins);
                 UiBuilder.Place(_notches[i].rectTransform, 1f, Mathf.Clamp(y - 1f, 1f, _height - 3f), WidthDp - 2f, 2f);
+                RectTransform mrt = _medalBg[i].rectTransform;
+                mrt.anchorMin = new Vector2(0f, 1f);
+                mrt.anchorMax = new Vector2(0f, 1f);
+                mrt.pivot = new Vector2(0.5f, 0.5f);
+                mrt.sizeDelta = new Vector2(MedalDp, MedalDp);
+                mrt.anchoredPosition = new Vector2(medalCenterX, -(top + y));
             }
 
             float leafX = Mathf.Min(x + (WidthDp * 0.5f) - (LeafDp * 0.5f), canvasW - LeafDp); // nunca fuera del lienzo
             UiBuilder.Place(_leaf.rectTransform, leafX, bottom - (LeafDp * 0.5f), LeafDp, LeafDp);
             PlaceFill();
+        }
+
+        private void ApplyMedals()
+        {
+            for (int i = 0; i < _medalBg.Length; i++)
+            {
+                int m = MilestoneAt(i);
+                bool claimed = IsMilestoneClaimed(i);
+                bool reached = _wins >= m;
+                if (claimed)
+                {
+                    _medalBg[i].color = new Color(Palette.Cream.r, Palette.Cream.g, Palette.Cream.b, 0.45f);
+                    _medalRing[i].color = new Color(Palette.FamilyWater.Outline.r, Palette.FamilyWater.Outline.g, Palette.FamilyWater.Outline.b, 0.45f);
+                    _medalIcons[i].color = new Color(1f, 1f, 1f, 0.5f);
+                }
+                else if (reached)
+                {
+                    _medalBg[i].color = Palette.UiAmber;
+                    _medalRing[i].color = Palette.FamilyWater.Outline;
+                    _medalIcons[i].color = Color.white;
+                }
+                else
+                {
+                    _medalBg[i].color = new Color(Palette.Cream.r, Palette.Cream.g, Palette.Cream.b, 0.95f);
+                    _medalRing[i].color = Palette.FamilyWater.Base;
+                    _medalIcons[i].color = Color.white;
+                }
+
+                _medalBg[i].rectTransform.localScale = Vector3.one;
+            }
+        }
+
+        private static int MilestoneAt(int index)
+        {
+            return index == 0 ? StreakRecord.HitSeeds : index == 1 ? StreakRecord.HitBasket : StreakRecord.HitRiver;
         }
 
         private void PlaceFill()

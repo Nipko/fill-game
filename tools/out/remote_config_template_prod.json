@@ -624,6 +624,13 @@
       "description": "Rango 08 §9: —. \"Aguas bravas\" / \"Noche de jaguar\"; cadencia de la llegada del Mapa del río con su dato, cada 10 niveles, la cadencia de paradas de D-013 (pregunta 45 de GDD.md §6.3, decidida el 2026-10-14: (a); D-022); tarjeta Aguas turbias · Bonus, cont…",
       "valueType": "BOOLEAN"
     },
+    "ui_share_daily_enabled": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "Rango 08 §9: —. Botón «Compartir» en el calendario del Reto del río tras ganar o al reabrir el día sellado (D-070)",
+      "valueType": "BOOLEAN"
+    },
     "ui_fruit_line_every_n_levels": {
       "defaultValue": {
         "value": "1"

@@ -223,6 +223,16 @@ namespace AF.Audio
             return n;
         }
 
+        /// <summary>Último paso de combo de sellado recibido (0-4; tests).</summary>
+        public int LastSealComboStep { get; private set; }
+
+        /// <inheritdoc />
+        public void PlaySeal(int comboStep)
+        {
+            LastSealComboStep = comboStep;
+            Play(SfxId.Seal, 0);
+        }
+
         /// <inheritdoc />
         public void Play(SfxId id, int tint)
         {

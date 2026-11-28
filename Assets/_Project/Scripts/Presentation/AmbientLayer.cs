@@ -67,6 +67,8 @@ namespace AF.Presentation
         private float _time;
         private bool _suspended;
         private bool _pollenPaused;
+        private bool _riverFull;
+        private bool _riverFullReduceMotion;
         private float _boost;
         private float _shake;
 
@@ -99,6 +101,42 @@ namespace AF.Presentation
         /// <summary>Crecida del río de la intro (0..1).</summary>
         public float RiverBoost => _boost;
 
+        /// <summary>Brillo cálido de «Río crecido» (Crecida en x2 gratis) activo.</summary>
+        public bool RiverFullActive => _riverFull;
+
+        /// <summary>
+        /// Enciende o apaga el brillo cálido ambiental del estado «Río crecido» (T2): destellos más cálidos y un resplandor suave
+        /// sobre la franja del río, sin asignaciones y respetando Reducir movimiento.
+        /// </summary>
+        public void SetRiverFull(bool active, bool reduceMotion)
+        {
+            if (_riverFull == active && _riverFullReduceMotion == reduceMotion)
+            {
+                return;
+            }
+
+            _riverFull = active;
+            _riverFullReduceMotion = reduceMotion;
+            RefreshRiverSwell();
+        }
+
+        private void RefreshRiverSwell()
+        {
+            float effective = _boost > 0.001f ? _boost : (_riverFull && !_riverFullReduceMotion ? 0.24f : 0f);
+            bool on = effective > 0.001f && _river.height > 4f;
+            if (_swell.enabled != on)
+            {
+                _swell.enabled = on;
+            }
+
+            if (on)
+            {
+                Color c = _boost > 0.001f ? Palette.Glint : Color.Lerp(Palette.Glint, Palette.UiAmber, 0.35f);
+                c.a = RiverSwellAlpha * SwellBandScale() * effective;
+                _swell.color = c;
+            }
+        }
+
         /// <summary>Capa de crecida sobre la franja de río (tests).</summary>
         public Image RiverSwell => _swell;
 
@@ -116,18 +154,7 @@ namespace AF.Presentation
             }
 
             _boost = boost;
-            bool on = boost > 0.001f && _river.height > 4f;
-            if (_swell.enabled != on)
-            {
-                _swell.enabled = on; // el componente, no el GameObject: sin asignaciones en mitad de la intro
-            }
-
-            if (on)
-            {
-                Color c = Palette.Glint; // claro y cálido: el beige del río apenas lo aclaraba
-                c.a = RiverSwellAlpha * SwellBandScale() * boost;
-                _swell.color = c;
-            }
+            RefreshRiverSwell();
 
             for (int i = 0; i < GlintCount; i++)
             {
@@ -443,8 +470,10 @@ namespace AF.Presentation
         private void ApplyGlint(int i)
         {
             float t = _glintAge[i] / _glintLife[i];
-            Color c = Palette.Glint;
-            c.a = Mathf.Min(1f, 0.7f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t)) * (1f + _boost));
+            bool warm = _riverFull && !_riverFullReduceMotion && _boost <= 0.001f;
+            Color c = warm ? Color.Lerp(Palette.Glint, Palette.UiAmber, 0.35f) : Palette.Glint;
+            float mult = _boost > 0.001f ? (1f + _boost) : (warm ? 1.35f : 1f);
+            c.a = Mathf.Min(1f, 0.7f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t)) * mult);
             _glints[i].color = c;
             Vector2 p = _glintPos[i];
             float slide = RiverGlintSlideDp * _boost; // hacia el panel, sin salir de la franja

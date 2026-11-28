@@ -55,4 +55,63 @@ const char* AfBundlePlistString(const char* resource, const char* key)
     return copy;
 }
 
+// Hoja nativa de compartir texto plano (D-070; T4): UIActivityViewController sin permisos ni SDK.
+bool AfShareText(const char* utf8Text)
+{
+    if (utf8Text == NULL || utf8Text[0] == '\0')
+    {
+        return false;
+    }
+
+    NSString* text = [NSString stringWithUTF8String:utf8Text];
+    if (text == nil)
+    {
+        return false;
+    }
+
+    UIViewController* root = nil;
+    for (UIScene* scene in [UIApplication sharedApplication].connectedScenes)
+    {
+        if (scene.activationState == UISceneActivationStateForegroundActive && [scene isKindOfClass:[UIWindowScene class]])
+        {
+            UIWindowScene* windowScene = (UIWindowScene*)scene;
+            for (UIWindow* window in windowScene.windows)
+            {
+                if (window.isKeyWindow)
+                {
+                    root = window.rootViewController;
+                    break;
+                }
+            }
+        }
+
+        if (root != nil)
+        {
+            break;
+        }
+    }
+
+    if (root == nil)
+    {
+        return false;
+    }
+
+    while (root.presentedViewController != nil)
+    {
+        root = root.presentedViewController;
+    }
+
+    UIActivityViewController* controller = [[UIActivityViewController alloc] initWithActivityItems:@[text] applicationActivities:nil];
+    if (controller.popoverPresentationController != nil)
+    {
+        controller.popoverPresentationController.sourceView = root.view;
+        CGRect bounds = root.view.bounds;
+        controller.popoverPresentationController.sourceRect = CGRectMake(CGRectGetMidX(bounds), CGRectGetMidY(bounds), 1.0, 1.0);
+        controller.popoverPresentationController.permittedArrowDirections = 0;
+    }
+
+    [root presentViewController:controller animated:YES completion:nil];
+    return true;
+}
+
 }

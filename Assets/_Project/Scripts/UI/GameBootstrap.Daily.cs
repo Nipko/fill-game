@@ -179,6 +179,17 @@ namespace AF.UI
             _dailyScreen.LeavingVictory = leave => PrePromptHoldsLeave || TryPrePromptOnLeave(true, true, leave); // 06 §8.1 (GameBootstrap.PushUi.cs); con la tarjeta delante, la victoria espera
             _dailyScreen.StoreUnavailableNotice = ShowStoreUnavailableNotice; // «+3 Deshacer» en gris sin tienda (observación 6 de la jornada 5)
             _dailyScreen.Prepare = PrepareDaily; // B9 (GameBootstrap.A11y.cs): Reducir movimiento, Alto contraste y TalkBack
+            _dailyScreen.ShareEnabled = _rc == null || !_rc.TryGet<bool>("ui_share_daily_enabled", out bool shareOn) || shareOn;
+            _dailyScreen.Shared = (date, band, pours, aids) =>
+            {
+                _analytics?.Log(AF.Analytics.AnalyticsEvent.Create("af_share")
+                    .Add("surface", "daily")
+                    .Add("date", date)
+                    .Add("band", band)
+                    .Add("result", "win")
+                    .Add("pours", pours)
+                    .Add("aids", aids));
+            };
             _dailyCardCanvas = new OverlayCanvas("DailyCardCanvas", transform, DailyCardSortingOrder);
             _dailyCard = new DailyChallengeCard(_dailyCardCanvas.Root, _art, OnDailyCardTap);
             DailyChallengeRunner runner = gameObject.GetComponent<DailyChallengeRunner>();

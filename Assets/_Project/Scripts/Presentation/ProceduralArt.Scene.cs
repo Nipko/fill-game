@@ -1505,19 +1505,21 @@ namespace AF.Presentation
             const int w = 96;
             const int h = 160;
             var pc = new PixelCanvas(w, h);
+            Color top = ColorMath.Lighten(_panel.Top, 0.06f);
+            Color bottom = ColorMath.Darken(_panel.Bottom, 0.06f);
             for (int y = 0; y < h; y++)
             {
                 float t = 1f - ((y + 0.5f) / h); // 0 arriba
                 for (int x = 0; x < w; x++)
                 {
-                    Color c = Color.Lerp(_panel.Top, _panel.Bottom, t);
+                    Color c = Color.Lerp(top, bottom, t);
                     float px = ((x + 0.5f) / w) - 0.15f;
                     float py = (t - 0.10f) * (h / (float)w) * 0.6f;
                     float r = Mathf.Sqrt((px * px) + (py * py)) / 0.45f;
                     float pool = Mathf.Clamp01(1f - r);
                     pool = pool * pool * (3f - (2f * pool));
                     pc.Set(x, y, c);
-                    pc.BlendLinear(x, y, Palette.SkyHorizon, 0.016f * pool); // +3-4 L* en el centro (2.5)
+                    pc.BlendLinear(x, y, Palette.SkyHorizon, 0.032f * pool); // profundidad suave junto al horizonte (T6)
                 }
             }
 

@@ -140,6 +140,12 @@ namespace AF.Presentation.Mechanics
         /// <summary>Registros de pasos que se guardan (los más recientes).</summary>
         public const int LogCapacity = 128;
 
+        /// <summary>
+        /// Gancho opcional del modo de captura (T5, solo builds de desarrollo): se avisa en el fotograma visual en que arranca
+        /// un paso de mecánica con (paso, mecánica, índice de cuia). Null en producción.
+        /// </summary>
+        public static Action<MechanicStepKind, MechanicType, int>? OnStepCapture;
+
         private const byte Pending = 0;
         private const byte Running = 1;
         private const byte Done = 2;
@@ -731,6 +737,7 @@ namespace AF.Presentation.Mechanics
             if (!skip && (se.Kind != MechanicStepKind.Loosen || se.Tint == MechanicStepPlan.LoosenLeadTint))
             {
                 AudioBoard.Step(se.Kind, owner); // AU1: el sonido de la mecánica, en el golpe que la dispara (el Aguapé, uno por grupo)
+                OnStepCapture?.Invoke(se.Kind, owner, se.Index);
             }
 
             p.Start[e] = start;

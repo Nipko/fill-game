@@ -78,9 +78,11 @@ namespace AF.UI
             _captureCardMs = 0f;
             if (!_capture.Active)
             {
+                DetachCaptureAudioHooks();
                 return;
             }
 
+            AttachCaptureAudioHooks();
             CaptureLog.Write("start", _capture.Describe());
             // Si Android recrea la actividad desde Recientes, el intent vuelve a llegar y la app entra otra vez en el modo: que se vea en logcat.
             Debug.LogWarning("[AF.Capture] modo de captura activo (solo desarrollo): perfil en memoria, sin nube, Liga y tienda simuladas. Para salir, cierra la app y ábrela desde el icono.");
@@ -112,6 +114,72 @@ namespace AF.UI
             if (_capture.Autoplay)
             {
                 _captureAutoplay = new CaptureAutoplay(_capture);
+            }
+        }
+
+        // T5 (D-066 E1): eventos de audio al fotograma exacto para sincronización ASMR en montar.py. Solo en modo captura.
+        private static void AttachCaptureAudioHooks()
+        {
+            IntroAnimation.OnTintStartCapture = OnCaptureTintStart;
+            IntroAnimation.OnTintDropCapture = OnCaptureTintDrop;
+            CuiaView.OnSealCapture = OnCaptureSeal;
+            AF.Presentation.Mechanics.MechanicStepQueue.OnStepCapture = OnCaptureMechStep;
+        }
+
+        private static void DetachCaptureAudioHooks()
+        {
+            IntroAnimation.OnTintStartCapture = null;
+            IntroAnimation.OnTintDropCapture = null;
+            CuiaView.OnSealCapture = null;
+            AF.Presentation.Mechanics.MechanicStepQueue.OnStepCapture = null;
+        }
+
+        private static void OnCaptureTintStart(int totalMs)
+        {
+            CaptureLog.Write("tint_start", "\"total_ms\":" + totalMs.ToString(CultureInfo.InvariantCulture));
+        }
+
+        private static void OnCaptureTintDrop(int cuia, int tint)
+        {
+            CaptureLog.Write("tint_drop", "\"cuia\":" + cuia.ToString(CultureInfo.InvariantCulture) + ",\"tint\":" + tint.ToString(CultureInfo.InvariantCulture));
+        }
+
+        private static void OnCaptureSeal(int cuia, int tint, int combo)
+        {
+            CaptureLog.Write("seal", "\"cuia\":" + cuia.ToString(CultureInfo.InvariantCulture)
+                + ",\"tint\":" + tint.ToString(CultureInfo.InvariantCulture)
+                + ",\"combo\":" + combo.ToString(CultureInfo.InvariantCulture));
+        }
+
+        private static void OnCaptureMechStep(AF.Presentation.Mechanics.MechanicStepKind kind, AF.Core.Mechanics.MechanicType owner, int cuia)
+        {
+            string? tag = CaptureMechKind(kind, owner);
+            if (tag != null)
+            {
+                CaptureLog.Write("mech_unlock", "\"kind\":\"" + tag + "\",\"cuia\":" + cuia.ToString(CultureInfo.InvariantCulture));
+            }
+        }
+
+        private static string? CaptureMechKind(AF.Presentation.Mechanics.MechanicStepKind kind, AF.Core.Mechanics.MechanicType owner)
+        {
+            if (kind == AF.Presentation.Mechanics.MechanicStepKind.MudWash)
+            {
+                return "barro";
+            }
+
+            if (kind == AF.Presentation.Mechanics.MechanicStepKind.Loosen)
+            {
+                return "aguape";
+            }
+
+            switch (owner)
+            {
+                case AF.Core.Mechanics.MechanicType.Hoja: return "hoja";
+                case AF.Core.Mechanics.MechanicType.Liana: return "liana";
+                case AF.Core.Mechanics.MechanicType.Lancha: return "lancha";
+                case AF.Core.Mechanics.MechanicType.Tinaja: return "tinaja";
+                case AF.Core.Mechanics.MechanicType.Aguape: return "aguape";
+                default: return null;
             }
         }
 
