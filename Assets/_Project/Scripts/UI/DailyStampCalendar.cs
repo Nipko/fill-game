@@ -414,12 +414,20 @@ namespace AF.UI
 
             if (_share.Button.gameObject.activeSelf)
             {
-                ModalKit.Place(_share, 36f, y, PanelW - 72f);
-                y += ModalKit.HeightOf(_share) + 8f;
+                float gap = 8f;
+                float btnW = (PanelW - 48f - gap) * 0.5f;
+                float shareH = ModalKit.HeightOf(_share);
+                float homeH = ModalKit.HeightOf(_home);
+                float rowH = Mathf.Max(shareH, homeH);
+                ModalKit.Place(_share, 24f, y + ((rowH - shareH) * 0.5f), btnW);
+                ModalKit.Place(_home, 24f + btnW + gap, y + ((rowH - homeH) * 0.5f), btnW);
+                y += rowH + 22f;
             }
-
-            ModalKit.Place(_home, 36f, y, PanelW - 72f);
-            y += ModalKit.HeightOf(_home) + 22f;
+            else
+            {
+                ModalKit.Place(_home, 36f, y, PanelW - 72f);
+                y += ModalKit.HeightOf(_home) + 22f;
+            }
             // Centrado en el lienzo, pero dentro de los márgenes de la zona segura (B10; 08 §13.1 #4): nunca más arriba de 48 dp
             // ni de la zona segura de arriba + 8, ni con «Volver al inicio» bajo la barra de navegación o de gestos (zona segura de
             // abajo + 8). Si el panel no cabe entre los dos, manda el de arriba.
