@@ -158,6 +158,12 @@ namespace AF.Presentation
         private const float BlockerPulseDurationMs = 240f;
 
         /// <summary>
+        /// ID de la tapa de sellado equipada desde «Artesanías» (T11; null = tapa estándar de la skin).
+        /// Lo actualiza <c>GameBootstrap.PhaseC</c> al arrancar y al equipar.
+        /// </summary>
+        public static string? EquippedSealLidId;
+
+        /// <summary>
         /// Gancho opcional del modo de captura (T5, solo builds de desarrollo): se avisa al arrancar la animación de sellado
         /// con (índice de cuia, tinte de la dosis superior, paso de combo 0-4). Null en producción (cero coste).
         /// </summary>
@@ -1510,6 +1516,17 @@ namespace AF.Presentation
         public Image GlassBackImage => _back;
 
         /// <summary>Tapa de sellado (tests: su tinte).</summary>
+        private static Color ResolveCapColor(Color fallback)
+        {
+            switch (EquippedSealLidId)
+            {
+                case "lid_vitoria_regia": return Palette.FamilyLeaf.Base;
+                case "lid_marajoara": return new Color(0.76f, 0.34f, 0.22f, 1f);
+                case "lid_carved_wood": return Palette.UiAmber;
+                default: return fallback;
+            }
+        }
+
         public Image CapImage => _cap;
 
         /// <summary>
@@ -1534,7 +1551,7 @@ namespace AF.Presentation
             Color glass = _skin.GlassMultiplier;
             _back.color = glass;
             _front.color = glass;
-            _cap.color = _skin.Cap;
+            _cap.color = ResolveCapColor(_skin.Cap);
             LayoutSkin();
         }
 

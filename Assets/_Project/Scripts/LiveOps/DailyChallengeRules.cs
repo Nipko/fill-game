@@ -456,7 +456,7 @@ namespace AF.LiveOps
 
         private int PaySeeds()
         {
-            int seeds = _config.LiveDailyChallengeReward.Seeds;
+            int seeds = DailyChallengeBonus.EffectiveRewardSeeds(_config, _clock.LocalDate(), 0);
             if (seeds <= 0)
             {
                 return 0;

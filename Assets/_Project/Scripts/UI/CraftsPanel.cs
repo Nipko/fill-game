@@ -85,15 +85,15 @@ namespace AF.UI
             _canvas.Canvas.gameObject.SetActive(false);
         }
 
+        /// <summary>Se invoca cuando se compra o equipa una artesanía (sincroniza tapas/adornos en vivo).</summary>
+        public Action? CraftChanged { get; set; }
+
         private void OnRowPressed(string itemId)
         {
-            if (_service.IsOwned(itemId))
+            bool changed = _service.IsOwned(itemId) ? _service.Equip(itemId) : _service.TryBuy(itemId);
+            if (changed)
             {
-                _service.Equip(itemId);
-            }
-            else
-            {
-                _service.TryBuy(itemId);
+                CraftChanged?.Invoke();
             }
 
             Refresh();

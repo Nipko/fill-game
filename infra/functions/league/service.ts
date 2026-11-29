@@ -9,6 +9,8 @@ import { uidHash } from '../shared/log.ts';
 import { isDeleted, notDeletedCheck } from '../shared/rateLimit.ts';
 import { ASSIGNABLE_NAME_KEYS, AVATAR_CHANGES_PER_DAY, bucketOf, evaluate, isAvatar, percentile, rankKey, scopesOf, visible, weekOf } from './rules.ts';
 import type { Player, Request } from './rules.ts';
+import { flotillaBucketId, flotillaPodiumRewardFor } from './flotilla.ts';
+export { flotillaBucketId, flotillaPodiumRewardFor };
 
 type Tx = NonNullable<TransactWriteCommandInput['TransactItems']>;
 export interface LeagueDeps { ddb: DynamoDBDocumentClient; env: Env; now: () => number; pick?: (max: number) => number }
