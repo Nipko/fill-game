@@ -52,14 +52,14 @@ namespace AF.UI
             _canvas = new OverlayCanvas("CraftsCanvas", host, SortingOrder);
             ModalKit.Dim("Dim", _canvas.Root, 0.55f);
             _panel = ModalKit.Card("CraftsPanel", _canvas.Root, art, out _surface);
-            _title = ModalKit.Header(_panel, art, MarketText.Tab(MarketTab.Cuias), out _titlePlate);
+            _title = ModalKit.Header(_panel, art, PhaseCText.CraftTitle, out _titlePlate);
             _balance = ModalKit.Line("Balance", _panel, string.Empty, 15f, Palette.UiWood);
 
             for (int i = 0; i < count; i++)
             {
                 string itemId = CraftCatalog.All[i].Id;
                 _rowPlates[i] = UiBuilder.Image("Craft" + i, _panel, art.RoundedRect, new Color(Palette.UiPaper.r, Palette.UiPaper.g, Palette.UiPaper.b, 0.94f));
-                _rowNames[i] = UiBuilder.Label("Name" + i, _rowPlates[i].transform, TextStyle.PlainBold, itemId, 13f, Palette.UiInk, TextAlignmentOptions.MidlineLeft);
+                _rowNames[i] = UiBuilder.Label("Name" + i, _rowPlates[i].transform, TextStyle.PlainBold, PhaseCText.CraftName(itemId), 13f, Palette.UiInk, TextAlignmentOptions.MidlineLeft);
                 _rowActions[i] = ModalKit.Cta("Act" + i, _rowPlates[i].transform, art.CtaWood, TextStyle.CtaWater, string.Empty, 14f, () => OnRowPressed(itemId), out _rowActionLabels[i]);
             }
 
@@ -101,10 +101,12 @@ namespace AF.UI
 
         private void Refresh()
         {
+            _title.text = PhaseCText.CraftTitle;
             _balance.text = Loc.Number(_service.Seeds);
             for (int i = 0; i < CraftCatalog.All.Count; i++)
             {
                 CraftItem item = CraftCatalog.All[i];
+                _rowNames[i].text = PhaseCText.CraftName(item.Id);
                 bool owned = _service.IsOwned(item.Id);
                 bool equipped = _service.IsEquipped(item.Id);
                 if (equipped)

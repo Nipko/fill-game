@@ -106,6 +106,8 @@ namespace AF.UI
         private readonly ItemRow _received;
         private readonly ReliefParts _button;
         private readonly TextMeshProUGUI _buttonLabel;
+        private readonly ReliefParts _questsButton;
+        private readonly TextMeshProUGUI _questsLabel;
         private readonly List<int> _stampedShown = new List<int>(LoginCalendarTable.Days);
 
         private LoginCalendarSnapshot? _snapshot;
@@ -181,6 +183,8 @@ namespace AF.UI
             _extras = new ItemRow(_panel, art, 2, 14f);
             _received = new ItemRow(_panel, art, MaxItems + 2, 15f);
             BuildFrameReveal(); // Q-M6 (añadido del 2026-11-08): el marco ganado, en el retrato (LogbookScreen.FrameReveal.cs)
+            _questsButton = ModalKit.Cta("Quests", _panel, art.CtaWood, TextStyle.CtaWater, PhaseCText.QuestButton, 16f, () => QuestsRequested?.Invoke(), out _questsLabel);
+            _questsButton.Button.gameObject.SetActive(false);
             _button = ModalKit.Cta("Close", _panel, art.CtaLeafLarge, TextStyle.CtaLeaf, string.Empty, 20f, onClose, out _buttonLabel);
             _canvas.Canvas.gameObject.SetActive(false);
         }
@@ -241,6 +245,12 @@ namespace AF.UI
         {
             return _cellIcons[day - 1].sprite;
         }
+
+        /// <summary>Al tocar «Encargos» desde la Bitácora (T9; null oculta el botón).</summary>
+        public Action? QuestsRequested { get; set; }
+
+        /// <summary>Botón «Encargos» (T9).</summary>
+        public Button QuestsButton => _questsButton.Button;
 
         /// <summary>«Seguir» o «Cerrar».</summary>
         public Button CloseButton => _button.Button;
@@ -775,6 +785,15 @@ namespace AF.UI
                 _received.Layout(0f, 0f, inner, h);
                 y += h + 8f;
                 y = LayoutFrameReveal(y, inner);
+            }
+
+            bool showQuests = QuestsRequested != null && !_choosing && Source != LogbookOpenSource.L10;
+            _questsButton.Button.gameObject.SetActive(showQuests);
+            if (showQuests)
+            {
+                _questsLabel.text = PhaseCText.QuestButton;
+                ModalKit.Place(_questsButton, 36f, y, w - 72f);
+                y += ModalKit.HeightOf(_questsButton) + 8f;
             }
 
             ModalKit.Place(_button, 36f, y, w - 72f);

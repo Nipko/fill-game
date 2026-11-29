@@ -115,6 +115,8 @@ namespace AF.UI
         private readonly Image _seedsPillEdge;
         private readonly Image _seedsPill;
         private readonly TextMeshProUGUI _seeds;
+        private readonly ReliefParts _craftsButton;
+        private readonly TextMeshProUGUI _craftsLabel;
         private readonly TextMeshProUGUI _status;
         private readonly Button[] _tabs = new Button[4];
         private readonly TextMeshProUGUI[] _tabLabels = new TextMeshProUGUI[4];
@@ -153,6 +155,12 @@ namespace AF.UI
         private readonly TextMeshProUGUI _previewCtaLabel;
         private string? _previewId;
 
+        /// <summary>Al tocar el botón «Artesanías» en el Mercado (T11; null oculta el botón).</summary>
+        public Action? CraftsRequested { get; set; }
+
+        /// <summary>Botón «Artesanías» en la fila del saldo (T11).</summary>
+        public Button CraftsButton => _craftsButton.Button;
+
         public MarketScreen(Transform host, ProceduralArt art, MarketDeps deps)
         {
             _art = art ?? throw new ArgumentNullException(nameof(art));
@@ -172,6 +180,8 @@ namespace AF.UI
             _seedIcon = UiBuilder.Image("SeedIcon", _panel, art.IconSeed, Color.white);
             _seedIcon.preserveAspect = true;
             _seeds = UiBuilder.Label("Seeds", _panel, TextStyle.PlainBold, string.Empty, 18f, Palette.FamilyWood.Deep, TextAlignmentOptions.Left);
+            _craftsButton = ModalKit.Cta("CraftsButton", _panel, art.CtaWood, TextStyle.CtaWater, PhaseCText.CraftButton, 13f, () => CraftsRequested?.Invoke(), out _craftsLabel);
+            _craftsButton.Button.gameObject.SetActive(false);
             // F3-5: «Las compras no están disponibles ahora» cuando la tienda no vende (backend apagado o ausente).
             _status = UiBuilder.Label("Status", _panel, TextStyle.PlainBold, string.Empty, 13f, Palette.UiRedWarning, TextAlignmentOptions.Left);
             _status.textWrappingMode = TextWrappingModes.Normal;
@@ -909,6 +919,15 @@ namespace AF.UI
             float seedsW = Mathf.Min(inner, 30f + Mathf.Ceil(_seeds.GetPreferredValues(_seeds.text).x) + 14f);
             UiBuilder.Place(_seedsPillEdge.rectTransform, 10f, y - 2f, seedsW + 2f, 32f);
             UiBuilder.Place(_seedsPill.rectTransform, 11.5f, y - 0.5f, seedsW - 1f, 29f);
+            bool showCrafts = CraftsRequested != null;
+            _craftsButton.Button.gameObject.SetActive(showCrafts);
+            if (showCrafts)
+            {
+                _craftsLabel.text = PhaseCText.CraftButton;
+                float cw = Mathf.Min(116f, Mathf.Max(84f, inner - seedsW - 12f));
+                UiBuilder.Place((RectTransform)_craftsButton.Button.transform, w - 16f - cw, y - 4f, cw, 34f);
+            }
+
             y += 36f;
             if (_status.gameObject.activeSelf)
             {

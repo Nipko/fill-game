@@ -530,6 +530,9 @@ namespace AF.Tests.EditMode
             // D-070 (T4): textos de compartir el Reto del río.
             keys.AddRange(DailyText.ShareKeys);
 
+            // Fase C (T9, T10, T11): Encargos de TiTino, Flotillas y Artesanías.
+            keys.AddRange(PhaseCText.AllKeys);
+
             // B14: los nombres de las skins de la 1.0 (skin_<id>_name), que pinta el aviso «{skin} · puesta».
             keys.AddRange(UiText.SkinNameKeys);
 

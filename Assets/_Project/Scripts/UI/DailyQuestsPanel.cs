@@ -50,7 +50,7 @@ namespace AF.UI
             _canvas = new OverlayCanvas("DailyQuestsCanvas", host, SortingOrder);
             ModalKit.Dim("Dim", _canvas.Root, 0.55f);
             _panel = ModalKit.Card("QuestsPanel", _canvas.Root, art, out _surface);
-            _title = ModalKit.Header(_panel, art, LogbookText.Title, out _titlePlate);
+            _title = ModalKit.Header(_panel, art, PhaseCText.QuestTitle, out _titlePlate);
 
             for (int i = 0; i < DailyQuestRecord.QuestCount; i++)
             {
@@ -105,12 +105,13 @@ namespace AF.UI
 
         private void Refresh()
         {
+            _title.text = PhaseCText.QuestTitle;
             DailyQuestSnapshot snap = _service.Peek(_maxLevel);
             for (int i = 0; i < DailyQuestRecord.QuestCount; i++)
             {
                 DailyQuestDef q = snap.Quests[i];
-                _rowLabels[i].text = QuestLabel(q.Kind, q.Target);
-                _rowProgress[i].text = Loc.Number(snap.Progress[i]) + "/" + Loc.Number(q.Target);
+                _rowLabels[i].text = PhaseCText.QuestLabel(q.Kind, q.Target);
+                _rowProgress[i].text = PhaseCText.QuestProgress(snap.Progress[i], q.Target);
                 bool canClaim = snap.CanClaimQuest(i);
                 bool claimed = snap.IsClaimed(i);
                 _claimLabels[i].text = claimed ? LogbookText.Plain(DailyText.Keys.Sealed) : LogbookText.Seeds(q.RewardSeeds);
@@ -118,9 +119,11 @@ namespace AF.UI
             }
 
             bool canBonus = snap.CanClaimBonus;
-            string bagText = snap.BonusReward.Get(BoosterKind.Hint) > 0
-                ? LogbookText.Units(LogbookText.Keys.ItemHint, snap.BonusReward.Get(BoosterKind.Hint))
-                : LogbookText.Units(LogbookText.Keys.ItemUndo, snap.BonusReward.Get(BoosterKind.Undo));
+            string bagText = canBonus
+                ? PhaseCText.QuestBagReady
+                : (snap.BonusReward.Get(BoosterKind.Hint) > 0
+                    ? LogbookText.Units(LogbookText.Keys.ItemHint, snap.BonusReward.Get(BoosterKind.Hint))
+                    : LogbookText.Units(LogbookText.Keys.ItemUndo, snap.BonusReward.Get(BoosterKind.Undo)));
             _bonusLabel.text = snap.BonusClaimed ? LogbookText.Plain(DailyText.Keys.Sealed) : bagText;
             UiBuilder.SetEnabled(_bonusButton.Button, canBonus);
             Layout();

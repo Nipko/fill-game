@@ -1913,6 +1913,7 @@ namespace AF.UI
             _consentSetUp = true;
             SetUpLeague(); // D-046 (GameBootstrap.League.cs): la Liga del río, tras la edad y el consentimiento (nada con <13 ni sin contestar)
             SetUpAvatars(); // D-056 (GameBootstrap.Avatars.cs): los avatares del jugador, tras la Liga (le mandan el índice elegido)
+            SetUpPhaseC(); // Fase C (T9 Encargos de TiTino, T11 Artesanías): servicios y paneles sobre el perfil vivo
             ResumeBackend(false); // F3-5: compras sin terminar y restoreLedger tras la fusión con la nube (GameBootstrap.Backend.cs)
             ApplyCaptureAfterSetUp(); // D-066 E1: HUD oculto, fondo y skin de la toma (GameBootstrap.Capture.cs)
             _bootInProgress = false; // desde aquí, volver de segundo plano reanuda lo de siempre

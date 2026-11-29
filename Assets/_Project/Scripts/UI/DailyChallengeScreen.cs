@@ -549,6 +549,7 @@ namespace AF.UI
             // R-Q14 (a): la Pororoca de la racha entra en el stock aunque aún no se pueda usar; antes del nivel en que se
             // desbloquea, el calendario lo dice.
             LevelFlow? flow = _flow;
+            GameBootstrap.Current?.RecordQuestProgress(DailyQuestKind.PlayDailyChallenge);
             int shuffleUnlock = flow != null && flow.LevelNumber < flow.Boosters.ShuffleUnlockLevel ? flow.Boosters.ShuffleUnlockLevel : 0;
             _calendar.Show(_context.Clock.LocalDate(), _context.DailyStore.Load(), LastClaim, DoubleHarvestOffered, shuffleUnlock, ShareEnabled);
         }
