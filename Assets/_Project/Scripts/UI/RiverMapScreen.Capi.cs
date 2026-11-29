@@ -275,7 +275,7 @@ namespace AF.UI
                 _capiRig = new CapiRigView(_canoe.rectTransform);
             }
 
-            _capiRig.SetArt(_capiArt, _art.MapMiniCuia, _art.MapMiniCuiaWater);
+            _capiRig.SetArt(_capiArt, _art.MapMiniCuia, _art.MapMiniCuiaWater, _art);
             _capiRig.SetActive(true);
             _canoe.enabled = false; // el sprite de la 1.0 deja paso al rig (el rectángulo sigue colocando la canoa)
             PrepareCapiWater();

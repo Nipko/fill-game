@@ -36,11 +36,15 @@ namespace AF.UI
         private static readonly Vector2 SampleTo = new Vector2(12f, 21f);
         private static readonly Vector2 StowedAt = new Vector2(33f, 17f);
 
+        /// <summary>ID del adorno cosmético equipado para la canoa de Capi (T11, null = sin adorno).</summary>
+        public static string? EquippedCanoeOrnamentId { get; set; }
+
         private readonly RectTransform _root;
         private readonly Image[] _cargoGlass = new Image[MaxCargo];
         private readonly Image[] _cargoWater = new Image[MaxCargo];
         private readonly Image _body;
         private readonly Image _hull;
+        private readonly Image _ornament;
         private readonly Image _paddle;
         private readonly Image _paw;
         private readonly Image _sampleWater;
@@ -72,6 +76,13 @@ namespace AF.UI
 
             _body = Piece("Capi");
             _hull = Piece("Hull");
+            _ornament = UiBuilder.Image("Ornament", _root, null, Color.white);
+            _ornament.raycastTarget = false;
+            _ornament.preserveAspect = true;
+            _ornament.rectTransform.anchorMin = Vector2.zero;
+            _ornament.rectTransform.anchorMax = Vector2.zero;
+            _ornament.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            _ornament.gameObject.SetActive(false);
             _paddle = Piece("Paddle");
             _paw = Piece("Paw");
             _sampleWater = Piece("SampleWater");
@@ -119,6 +130,9 @@ namespace AF.UI
         /// <summary>Las salpicaduras del remo fuerte.</summary>
         public Image Splash => _splashA;
 
+        /// <summary>El adorno cosmético equipado en la canoa está visible (T11).</summary>
+        public bool OrnamentShown => _ornament.gameObject.activeSelf;
+
         /// <summary>Enciende o apaga el rig.</summary>
         public void SetActive(bool on)
         {
@@ -126,10 +140,15 @@ namespace AF.UI
             {
                 _root.gameObject.SetActive(on);
             }
+
+            if (on)
+            {
+                ApplyOrnament();
+            }
         }
 
         /// <summary>Pone los sprites del atlas (o null para soltarlos) y la mini cuia del juego para la muestra que se amarra.</summary>
-        public void SetArt(MapCapiArt? art, Sprite? miniGlass, Sprite? miniWater)
+        public void SetArt(MapCapiArt? art, Sprite? miniGlass, Sprite? miniWater, ProceduralArt? uiArt = null)
         {
             for (int i = 0; i < MaxCargo; i++)
             {
@@ -148,9 +167,11 @@ namespace AF.UI
             Mini(_sampleWater, art != null ? miniWater : null);
             _shownEmotion = (CapiEmotion)(-1);
             _art = art;
+            _uiArt = art != null ? uiArt : null;
             _miniGlass = art != null ? miniGlass : null;
             _miniWater = art != null ? miniWater : null;
             Place(_hull, new Vector2(30f, 4.5f), 0f);
+            ApplyOrnament();
             for (int i = 0; i < MaxCargo; i++)
             {
                 Show(_cargoGlass[i], false);
@@ -178,8 +199,48 @@ namespace AF.UI
         }
 
         private MapCapiArt? _art;
+        private ProceduralArt? _uiArt;
         private Sprite? _miniGlass;
         private Sprite? _miniWater;
+
+        private void ApplyOrnament()
+        {
+            string? id = EquippedCanoeOrnamentId;
+            if (_uiArt == null || string.IsNullOrEmpty(id))
+            {
+                _ornament.gameObject.SetActive(false);
+                return;
+            }
+
+            RectTransform rt = _ornament.rectTransform;
+            switch (id)
+            {
+                case "canoe_firefly_lantern":
+                    _ornament.sprite = _uiArt.IconFirefly;
+                    _ornament.color = Palette.UiAmber;
+                    rt.anchoredPosition = new Vector2(46.5f, 16.5f);
+                    rt.sizeDelta = new Vector2(10f, 10f);
+                    _ornament.gameObject.SetActive(true);
+                    break;
+                case "canoe_fruit_basket":
+                    _ornament.sprite = _uiArt.EmptyBasket;
+                    _ornament.color = Color.white;
+                    rt.anchoredPosition = new Vector2(45.5f, 14f);
+                    rt.sizeDelta = new Vector2(11f, 11f);
+                    _ornament.gameObject.SetActive(true);
+                    break;
+                case "canoe_palm_canopy":
+                    _ornament.sprite = _uiArt.RoundedRect;
+                    _ornament.color = Palette.UiGreenButton;
+                    rt.anchoredPosition = new Vector2(28f, 29.5f);
+                    rt.sizeDelta = new Vector2(18f, 5.5f);
+                    _ornament.gameObject.SetActive(true);
+                    break;
+                default:
+                    _ornament.gameObject.SetActive(false);
+                    break;
+            }
+        }
 
         /// <summary>
         /// La carga: las <paramref name="count"/> últimas cuias de <paramref name="colors"/> (el agua de cada mundo completado), como

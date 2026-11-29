@@ -57,12 +57,14 @@ namespace AF.UI
             if (_logbookScreen != null)
             {
                 _logbookScreen.QuestsRequested = OpenQuests;
+                _logbookScreen.ExpeditionRequested = OpenExpedition;
             }
         }
 
         private void SyncEquippedCrafts()
         {
             AF.Presentation.CuiaView.EquippedSealLidId = _craftService?.EquippedFor(CraftCategory.SealLid);
+            CapiRigView.EquippedCanoeOrnamentId = _craftService?.EquippedFor(CraftCategory.CanoeOrnament);
         }
 
         /// <summary>Abre el Cuaderno de Expedición unificado (T11).</summary>

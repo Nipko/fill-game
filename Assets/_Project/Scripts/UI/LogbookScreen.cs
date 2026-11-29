@@ -108,6 +108,8 @@ namespace AF.UI
         private readonly TextMeshProUGUI _buttonLabel;
         private readonly ReliefParts _questsButton;
         private readonly TextMeshProUGUI _questsLabel;
+        private readonly ReliefParts _expeditionButton;
+        private readonly TextMeshProUGUI _expeditionLabel;
         private readonly List<int> _stampedShown = new List<int>(LoginCalendarTable.Days);
 
         private LoginCalendarSnapshot? _snapshot;
@@ -185,6 +187,8 @@ namespace AF.UI
             BuildFrameReveal(); // Q-M6 (añadido del 2026-11-08): el marco ganado, en el retrato (LogbookScreen.FrameReveal.cs)
             _questsButton = ModalKit.Cta("Quests", _panel, art.CtaWood, TextStyle.CtaWater, PhaseCText.QuestButton, 16f, () => QuestsRequested?.Invoke(), out _questsLabel);
             _questsButton.Button.gameObject.SetActive(false);
+            _expeditionButton = ModalKit.Cta("Expedition", _panel, art.CtaWood, TextStyle.CtaWater, PhaseCText.ExpeditionButton, 16f, () => ExpeditionRequested?.Invoke(), out _expeditionLabel);
+            _expeditionButton.Button.gameObject.SetActive(false);
             _button = ModalKit.Cta("Close", _panel, art.CtaLeafLarge, TextStyle.CtaLeaf, string.Empty, 20f, onClose, out _buttonLabel);
             _canvas.Canvas.gameObject.SetActive(false);
         }
@@ -249,8 +253,14 @@ namespace AF.UI
         /// <summary>Al tocar «Encargos» desde la Bitácora (T9; null oculta el botón).</summary>
         public Action? QuestsRequested { get; set; }
 
+        /// <summary>Al tocar «Cuaderno» desde la Bitácora para abrir el Cuaderno de Expedición (T11; null oculta el botón).</summary>
+        public Action? ExpeditionRequested { get; set; }
+
         /// <summary>Botón «Encargos» (T9).</summary>
         public Button QuestsButton => _questsButton.Button;
+
+        /// <summary>Botón «Cuaderno» de Expedición (T11).</summary>
+        public Button ExpeditionButton => _expeditionButton.Button;
 
         /// <summary>«Seguir» o «Cerrar».</summary>
         public Button CloseButton => _button.Button;
@@ -788,12 +798,30 @@ namespace AF.UI
             }
 
             bool showQuests = QuestsRequested != null && !_choosing && Source != LogbookOpenSource.L10;
+            bool showExpedition = ExpeditionRequested != null && !_choosing && Source != LogbookOpenSource.L10;
             _questsButton.Button.gameObject.SetActive(showQuests);
-            if (showQuests)
+            _expeditionButton.Button.gameObject.SetActive(showExpedition);
+            if (showQuests && showExpedition)
+            {
+                _questsLabel.text = PhaseCText.QuestButton;
+                _expeditionLabel.text = PhaseCText.ExpeditionButton;
+                float gap = 8f;
+                float btnW = (w - 48f - gap) * 0.5f;
+                ModalKit.Place(_questsButton, 24f, y, btnW);
+                ModalKit.Place(_expeditionButton, 24f + btnW + gap, y, btnW);
+                y += Mathf.Max(ModalKit.HeightOf(_questsButton), ModalKit.HeightOf(_expeditionButton)) + 8f;
+            }
+            else if (showQuests)
             {
                 _questsLabel.text = PhaseCText.QuestButton;
                 ModalKit.Place(_questsButton, 36f, y, w - 72f);
                 y += ModalKit.HeightOf(_questsButton) + 8f;
+            }
+            else if (showExpedition)
+            {
+                _expeditionLabel.text = PhaseCText.ExpeditionButton;
+                ModalKit.Place(_expeditionButton, 36f, y, w - 72f);
+                y += ModalKit.HeightOf(_expeditionButton) + 8f;
             }
 
             ModalKit.Place(_button, 36f, y, w - 72f);

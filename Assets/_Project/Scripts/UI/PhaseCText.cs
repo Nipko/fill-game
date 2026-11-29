@@ -19,6 +19,7 @@ namespace AF.UI
             public const string CraftLidCarved = "craft_lid_carved_wood";
             public const string CraftFrameGold = "craft_frame_gold_river";
             public const string CraftFrameEmerald = "craft_frame_emerald_canopy";
+            public const string ExpeditionButton = "expedition_button";
 
             public const string LeagueFlotillaPodium = "league_flotilla_podium";
 
@@ -38,7 +39,7 @@ namespace AF.UI
             Keys.CraftButton, Keys.CraftTitle,
             Keys.CraftCanoeFirefly, Keys.CraftCanoeBasket, Keys.CraftCanoeCanopy,
             Keys.CraftLidVitoria, Keys.CraftLidMarajoara, Keys.CraftLidCarved,
-            Keys.CraftFrameGold, Keys.CraftFrameEmerald,
+            Keys.CraftFrameGold, Keys.CraftFrameEmerald, Keys.ExpeditionButton,
             Keys.LeagueFlotillaPodium,
             Keys.QuestButton, Keys.QuestTitle, Keys.QuestBagReady,
             Keys.QuestSealCuias, Keys.QuestWinLevels, Keys.QuestPlayDaily,
@@ -47,6 +48,7 @@ namespace AF.UI
 
         public static string CraftButton => Loc.T(Keys.CraftButton);
         public static string CraftTitle => Loc.T(Keys.CraftTitle);
+        public static string ExpeditionButton => Loc.T(Keys.ExpeditionButton);
         public static string QuestButton => Loc.T(Keys.QuestButton);
         public static string QuestTitle => Loc.T(Keys.QuestTitle);
         public static string QuestBagReady => Loc.T(Keys.QuestBagReady);
