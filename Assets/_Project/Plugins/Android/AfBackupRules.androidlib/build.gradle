@@ -1,0 +1,20 @@
+// Reglas de la copia de seguridad de Android (D-072). Solo recursos y manifiesto: sin codigo, sin dependencias ni permisos.
+// La copia sigue encendida (el perfil y PlayerPrefs viajan, con el flag af_install_marked) y solo se excluyen los ajustes de
+// Firebase que guardan si la analitica y Crashlytics recogen (shared_prefs sin el applicationId en el nombre): tras una
+// restauracion, la edad y el consentimiento se vuelven a pedir (GameBootstrap.BackupRestore.cs) y esos ajustes no llegan
+// encendidos desde el telefono anterior. fullBackupContent vale hasta Android 11; dataExtractionRules, desde Android 12.
+// Test: AfBackupRulesPluginTests.
+apply plugin: 'com.android.library'
+
+android {
+    namespace 'com.amazonfill.backuprules'
+    compileSdk 36
+
+    defaultConfig {
+        minSdk 26
+    }
+
+    lint {
+        abortOnError false
+    }
+}

@@ -57,6 +57,10 @@
          unspecified, user, behind, sensor, fullSensor, fullUser) ni es no redimensionable (resizeableActivity=false), ni lleva
          android:maxAspectRatio o minAspectRatio. El vertical de los telefonos lo pone el codigo (AfSplashHold y
          AF.UI.OrientationPolicy). Sin la actividad de Unity en el manifiesto (autotest), no se comprueba.
+      6 quinquies. Copia de seguridad de Android (D-072): <application> lleva android:fullBackupContent (Android 8-11) y
+         android:dataExtractionRules (Android 12+), las reglas del plugin propio AfBackupRules.androidlib que excluyen los
+         ajustes de Firebase, y no lleva android:allowBackup=false (el progreso viaja con la copia; la edad y el consentimiento
+         se vuelven a pedir al restaurar).
       7. IL2CPP ARM64 (.claude/rules/ci.md): las bibliotecas nativas del artefacto (lib/<abi>/ en el APK,
          base/lib/<abi>/ en el AAB) son solo de arm64-v8a y entre ellas esta libil2cpp.so.
 
@@ -147,6 +151,9 @@ function New-Model {
         Debuggable    = ''
         BillingVer    = ''
         BackCallback  = ''
+        AllowBackup   = ''        # 6 quinquies (D-072)
+        FullBackup    = ''
+        DataRules     = ''
         HasApplication = $false
         Abis           = $null    # ABI con bibliotecas nativas; $null = sin comprobar (autotest de solo manifiesto)
         HasIl2cpp      = $false
@@ -181,6 +188,9 @@ function ConvertFrom-ManifestXml([string]$Text) {
                 $m.AppCategory = $node.GetAttribute('appCategory', $AndroidNs)
                 $m.Debuggable = $node.GetAttribute('debuggable', $AndroidNs)
                 $m.BackCallback = $node.GetAttribute('enableOnBackInvokedCallback', $AndroidNs)
+                $m.AllowBackup = $node.GetAttribute('allowBackup', $AndroidNs)
+                $m.FullBackup = $node.GetAttribute('fullBackupContent', $AndroidNs)
+                $m.DataRules = $node.GetAttribute('dataExtractionRules', $AndroidNs)
                 foreach ($child in $node.ChildNodes) {
                     if ($child.NodeType -eq [System.Xml.XmlNodeType]::Element -and $child.LocalName -eq 'activity' -and
                         $child.GetAttribute('name', $AndroidNs).StartsWith($UnityActivityPrefix, [System.StringComparison]::Ordinal)) {
@@ -259,6 +269,9 @@ function ConvertFrom-Aapt2Tree([string]$Text) {
                 if ($name -eq 'appCategory') { $m.AppCategory = $val }
                 if ($name -eq 'debuggable') { $m.Debuggable = $val }
                 if ($name -eq 'enableOnBackInvokedCallback') { $m.BackCallback = $val }
+                if ($name -eq 'allowBackup') { $m.AllowBackup = $val }
+                if ($name -eq 'fullBackupContent') { $m.FullBackup = $val }
+                if ($name -eq 'dataExtractionRules') { $m.DataRules = $val }
             }
             'meta-data' {
                 # Solo la meta-data hija directa de <application>.
@@ -368,6 +381,13 @@ function Test-Manifest($M, [string]$Prof, [int]$Target, [int]$Min, [string[]]$Ex
         else { $fail.Add("pantalla de bloqueo: $entry=true (observacion 9 de la jornada 6: el juego no se muestra sobre el bloqueo)") }
     }
 
+    if ($M.HasApplication) {
+        # 6 quinquies (D-072): la copia sigue encendida, con las reglas de AfBackupRules.androidlib.
+        if ("$($M.AllowBackup)" -ne '' -and -not (Test-True "$($M.AllowBackup)")) { $fail.Add("copia de seguridad: allowBackup=$($M.AllowBackup) (D-072: el progreso viaja con la copia)") }
+        if ("$($M.FullBackup)" -eq '') { $fail.Add('copia de seguridad: sin android:fullBackupContent (D-072, AfBackupRules.androidlib)') }
+        if ("$($M.DataRules)" -eq '') { $fail.Add('copia de seguridad: sin android:dataExtractionRules (D-072, AfBackupRules.androidlib)') }
+    }
+
     if ($null -ne $M.UnityActivity) {
         $ua = $M.UnityActivity
         if ($ua.ContainsKey('screenOrientation') -and "$($ua['screenOrientation'])" -notin $UnrestrictedOrientations) {
@@ -405,7 +425,7 @@ function Invoke-SelfTest {
   <uses-permission android:name="com.android.vending.BILLING"/>
   <permission android:name="com.estudio.juego.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"/>
   <uses-permission android:name="com.estudio.juego.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"/>
-  <application android:appCategory="0" android:enableOnBackInvokedCallback="true">
+  <application android:appCategory="0" android:enableOnBackInvokedCallback="true" android:fullBackupContent="@xml/af_backup_rules" android:dataExtractionRules="@xml/af_data_extraction_rules">
     <meta-data android:name="com.google.android.play.billingclient.version" android:value="8.0.0"/>
     <activity android:name="x"><meta-data android:name="com.google.android.play.billingclient.version" android:value="1.0"/></activity>
   </application>
@@ -433,6 +453,8 @@ N: android=http://schemas.android.com/apk/res/android (line=2)
         A: http://schemas.android.com/apk/res/android:debuggable(0x0101000f)=true
         A: http://schemas.android.com/apk/res/android:appCategory(0x01010545)=0
         A: http://schemas.android.com/apk/res/android:enableOnBackInvokedCallback(0x0101066c)=false
+        A: http://schemas.android.com/apk/res/android:fullBackupContent(0x010104eb)=@0x7f110000
+        A: http://schemas.android.com/apk/res/android:dataExtractionRules(0x0101063e)=@0x7f110001
           E: meta-data (line=51)
             A: http://schemas.android.com/apk/res/android:name(0x01010003)="unity.splash-mode" (Raw: "unity.splash-mode")
             A: http://schemas.android.com/apk/res/android:value(0x01010024)=0
@@ -496,6 +518,10 @@ N: android=http://schemas.android.com/apk/res/android (line=2)
         @{ Name = 'aapt2: showWhenLocked en la actividad de Unity'; Fmt = 'tree'; Text = $okTree + "`n          E: activity (line=60)`n            A: http://schemas.android.com/apk/res/android:showWhenLocked(0x010104ec)=true`n            A: http://schemas.android.com/apk/res/android:name(0x01010003)=`"com.unity3d.player.UnityPlayerGameActivity`" (Raw: `"com.unity3d.player.UnityPlayerGameActivity`")"; Prof = 'dev'; Fails = 1 }
         @{ Name = 'aapt2: turnScreenOn compilado 0xffffffff';   Fmt = 'tree'; Text = $okTree + "`n          E: activity (line=60)`n            A: http://schemas.android.com/apk/res/android:name(0x01010003)=`"com.unity3d.player.UnityPlayerGameActivity`" (Raw: `"x`")`n            A: http://schemas.android.com/apk/res/android:turnScreenOn(0x010104ed)=(type 0x12)0xffffffff"; Prof = 'dev'; Fails = 1 }
         @{ Name = 'aapt2: actividad sin atributos de bloqueo';  Fmt = 'tree'; Text = $okTree + "`n          E: activity (line=60)`n            A: http://schemas.android.com/apk/res/android:name(0x01010003)=`"com.unity3d.player.UnityPlayerGameActivity`" (Raw: `"x`")`n            A: http://schemas.android.com/apk/res/android:showWhenLocked(0x010104ec)=false"; Prof = 'dev'; Fails = 0 }
+        @{ Name = 'xml: sin fullBackupContent (D-072)';          Fmt = 'xml'; Text = $okXml.Replace(' android:fullBackupContent="@xml/af_backup_rules"', ''); Prof = 'release'; Fails = 1 }
+        @{ Name = 'xml: allowBackup false (D-072)';              Fmt = 'xml'; Text = $okXml.Replace('android:appCategory="0"', 'android:appCategory="0" android:allowBackup="false"'); Prof = 'release'; Fails = 1 }
+        @{ Name = 'xml: allowBackup true (D-072)';               Fmt = 'xml'; Text = $okXml.Replace('android:appCategory="0"', 'android:appCategory="0" android:allowBackup="true"'); Prof = 'release'; Fails = 0 }
+        @{ Name = 'aapt2: sin dataExtractionRules (D-072)';      Fmt = 'tree'; Text = $okTree.Replace("        A: http://schemas.android.com/apk/res/android:dataExtractionRules(0x0101063e)=@0x7f110001`n", ''); Prof = 'dev'; Fails = 1 }
         @{ Name = 'aapt2: appCategory 3';                        Fmt = 'tree'; Text = $okTree.Replace('(0x01010545)=0', '(0x01010545)=3'); Prof = 'dev'; Fails = 1 }
         @{ Name = 'aapt2: Unity sin screenOrientation (Q-BB-1 b)'; Fmt = 'tree'; Text = $okTree + "`n          E: activity (line=60)`n            A: http://schemas.android.com/apk/res/android:name(0x01010003)=`"com.unity3d.player.UnityPlayerGameActivity`" (Raw: `"x`")`n            A: http://schemas.android.com/apk/res/android:resizeableActivity(0x010104f6)=true"; Prof = 'dev'; Fails = 0 }
         @{ Name = 'aapt2: Unity en fullUser (13)'; Fmt = 'tree'; Text = $okTree + "`n          E: activity (line=60)`n            A: http://schemas.android.com/apk/res/android:name(0x01010003)=`"com.unity3d.player.UnityPlayerGameActivity`" (Raw: `"x`")`n            A: http://schemas.android.com/apk/res/android:screenOrientation(0x0101001e)=13"; Prof = 'dev'; Fails = 0 }
