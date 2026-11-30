@@ -77,7 +77,7 @@ namespace AF.Save
         /// <summary><c>level_state</c>: nivel en curso (02 R8 y §14; 04 §10.1), o null si no hay ninguno.</summary>
         public LevelStateData? LevelState { get; set; }
 
-            /// <summary><c>entitlements</c>: derechos comprados.</summary>
+        /// <summary><c>entitlements</c>: derechos comprados.</summary>
         public EntitlementsData Entitlements { get; } = new EntitlementsData();
 
         /// <summary><c>settings</c>: los ajustes del jugador que ya existen en el juego (08 §4.3).</summary>
@@ -676,10 +676,6 @@ namespace AF.Save
         public bool Stuck { get; set; }
     }
 
-    /// <summary>
-    /// <c>entitlements</c> (08 §4.3): Sin anuncios, Mochila de inicio, skins (compradas y ganadas por hito), la skin puesta y los
-    /// marcos.
-    /// </summary>
     /// <summary>Bloque <c>daily_quests</c> [P] (T9 · Encargos diarios de TiTino).</summary>
     public sealed class DailyQuestsData
     {
@@ -689,6 +685,10 @@ namespace AF.Save
         public bool BonusClaimed { get; set; }
     }
 
+    /// <summary>
+    /// <c>entitlements</c> (08 §4.3): Sin anuncios, Mochila de inicio, skins (compradas y ganadas por hito), la skin puesta y los
+    /// marcos.
+    /// </summary>
     public sealed class EntitlementsData
     {
         /// <summary><c>no_ads</c>: Sin anuncios comprado (<c>af_noads</c>, 05 §4.1).</summary>
