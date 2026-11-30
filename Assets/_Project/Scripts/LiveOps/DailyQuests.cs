@@ -83,7 +83,7 @@ namespace AF.LiveOps
     /// </summary>
     public static class DailyQuestRules
     {
-        public const int QuestRewardSeeds = 30;
+        public const int QuestRewardSeeds = 20;
         public const int AllClaimedMask = 0b111;
 
         /// <summary>Genera los 3 encargos deterministas para <paramref name="dateKey"/> y <paramref name="maxLevel"/> (para la UI).</summary>
