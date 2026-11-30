@@ -5648,3 +5648,49 @@ Encargo: el dueño pidió avanzar con lo recomendado para la 1.1, y Q-M6 (a) ya 
   - **Pregunta 2, analítica (08 §8.2):** `af_avatar_open` suma `logbook` a `source` (el enlace «Ver tu avatar» de la libreta, que ahora pasa por `OpenAvatarScreen` y lo emite), y se da de alta `af_avatar_frame_select` con `frame` y `auto`. `frame` es el id del marco (`frame_wNN`) o `none` con «Sin marco» [P: `none`, al estilo de los ids del catálogo]. `auto` es true cuando el marco se pone solo al ganarlo en la casilla 30 de la Bitácora (también si se vuelve a ganar el que ya tenía) y false cuando el jugador lo elige en «Tu avatar». En «Tu avatar», como `af_avatar_select`, solo sale si el marco cambia: tocar el que ya lleva no lo emite. El extra de desarrollo `af_frame_grant` no emite nada. Pasa por `AnalyticsService`, como todos los eventos del catálogo: sin consentimiento de analítica no llega a Firebase, y en la banda <13 no hay SDK. No lleva seudónimo ni país. `AnalyticsCatalog` lo da de alta y suma `AvatarOpenSources` y `AvatarFrameNone`; `AnalyticsCatalogTests` lee la tabla de 08 §8.2 y comprueba los dos (también el recuento de eventos, que lee la tabla entera). No hay otra lista del catálogo en `tools/` ni en `infra/`.
   - **Pregunta 4, el mundo del marco:** `LogbookWorld` (`GameBootstrap.Logbook.cs`) da el mundo del nivel que va a jugar, sin pasar del último nivel publicado del catálogo (`LevelCatalog.LastLevel`, la misma fuente que el «Jugar» del inicio y del Mapa con el contenido acabado, observación 18 de la jornada 6, y que el aviso de niveles nuevos). Con `max_level` = 700 da el mundo 9 (Ucayali); por debajo, el del nivel siguiente, como antes. No está fijado a 9: cuando haya niveles del mundo 10 en el catálogo, vuelve a ser el suyo sin tocar nada. Sin catálogo (solo en tests), el del nivel siguiente. **Por qué el límite va en `LogbookWorld` y no solo en el marco:** en la Bitácora ese mundo solo sirve para el marco de la casilla 30 (`LoginCalendarService.FrameFor`). La Canasta grande y los demás premios salen de `max_level` y de los desbloqueos, y la skin no sale de la Bitácora. Así que limitar `LogbookWorld` cambia solo el marco.
   - **Pruebas:** `AnalyticsCatalogTests.TheAvatarFrameEvents_AreThoseOf08_2` (EditMode). En `AvatarFrameTests` (PlayMode): el evento con `auto` false al elegir en «Tu avatar» (también `none` con «Sin marco», y sin evento al tocar el que ya lleva), con `auto` true en la casilla 30, `af_avatar_open` con `source` = `logbook` desde «Ver tu avatar», la casilla 30 con `max_level` 700 (`frame_w09`, «Marco de Ucayali») y `LogbookWorld` por debajo y en el límite.
+
+## D-070 · Compartir el Reto del río al estilo Wordle (1.1)
+
+- **Fecha:** 2026-11-07 (la entrada se preparó en `docs/dev/propuesta-compartir-reto.md` §9, en la rama `claude/marketing-referencias-video-487325`, y entra aquí con la implementación del 2026-11-29).
+- **Origen:** `docs/marketing/promocion-organica.md` §3.1, la palanca que el dueño eligió primero.
+- **Estado:** decidida por el dueño el 2026-11-07 con las recomendadas («Sí, las recomendadas»):
+  - **P1 (a):** la primera versión comparte texto con cuadrados de color. La imagen, en la siguiente y con datos.
+  - **P2 (a):** el texto lleva los vertidos, las ayudas y la racha (la racha solo desde 2). Sin el tiempo.
+  - **P3 (a):** el botón «Compartir» sale en el calendario de sellos tras ganar y en el del Reto ya sellado. Nunca tras perder ni en la campaña.
+  - **P4 (a):** el enlace es `tintalu.com/r`, que hace una 302 a la ficha de Play con `referrer=utm_source=share&utm_medium=reto&utm_campaign=daily`. Ruta nueva en `infra/web`, que despliega el dueño.
+  - **P5 (a):** compartir no da premio.
+  - **P6 (a):** clave de Remote Config `ui_share_daily_enabled` (bool, default `true`) en 08 §9.
+  - **P7 (a):** entra en la 1.1 si no retrasa D-068 ni D-069; si no, en la 1.2.
+  - **P8 (a):** las bandas del Reto no cambian (decisión cerrada 2 de 06).
+- **Sin SDK, paquete ni permiso nuevos:** Android comparte con `Intent.ACTION_SEND` (`text/plain`, `createChooser`) desde C#; iOS, con `AfShareText` en `AfPlatform.mm` (UIKit). El manifiesto no cambia.
+- **Nunca se comparten** el nombre, el avatar, el país, el puesto de la Liga ni datos de la cuenta.
+- **Analítica:** `af_share {surface: "daily", date, band, result: "win", pours, aids}` en 08 §8.2, solo si la hoja del sistema se abrió.
+- **Añadido del 2026-11-29 (implementación, rama `mejoras/plan-diversion` del dueño y arreglos del integrador):**
+  - al ganar se guarda el resumen (`daily_challenge.share`: vertidos, ayudas, racha y tintes) y se comparte ese, también al reabrir el día sellado; las ayudas del intento se guardan en `in_progress.aids`. Un día ganado antes de este cambio no enseña «Compartir»;
+  - el enlace sale de la clave nueva `ui_share_daily_url` (string, `"tintalu.com/r"`; 08 §9), para que el cliente no escriba la marca;
+  - `/r` en la web toma el paquete de la configuración de CDK (`-c packageName`), nunca del código; iPhone e iPad van a la portada hasta que haya ficha del App Store (pendiente del dueño).
+
+## D-071 · Plan de diversión: fases A, B y C (1.2)
+
+- **Fecha:** 2026-11-29.
+- **Origen:** rama `mejoras/plan-diversion` (6 commits del 28 y 29 de noviembre), hecha por el dueño fuera del flujo de agentes. El integrador la revisó (14 bloqueantes), la arregló en tres carriles (`fix/pd-encargos`, `fix/pd-economia`, `fix/pd-compartir`) y la integró.
+- **Qué entra:**
+  - **Fase A y B:** vista previa de las casillas futuras de la Bitácora; «Río crecido» (brillo ambiental y medallones de hito en la barra de racha); combo pentatónico al sellar; ganchos de audio para la captura ASMR (`GameBootstrap.Capture`); degradado nuevo del panel; Compartir el Reto (D-070).
+  - **Fase C:** Encargos de TiTino (3 al día y la Bolsita al cobrar los 3), Artesanías (adornos de canoa y tapas de sello, que se equipan y se ven en la canoa de Capi y en las cuias selladas), el Cuaderno de Expedición (resumen de colecciones) y las Flotillas de 30 (hoy solo lógica de cubeta sin uso en cliente ni servidor).
+- **Decisiones del dueño del 2026-11-29** (preguntas del integrador, con sus respuestas):
+  1. **Arreglar todo** antes de integrar (recomendada).
+  2. **Economía: «Simular y ajustar»** (recomendada). Con la simulación (`tools/econ_plan_diversion.py`, salida `tools/out/econ_plan_diversion.md`; `econ_B.md` sin cambios):
+     - **Encargos a 20 semillas cada uno** (60 al día; la rama traía 30: +11,6 % de ingreso gratuito del casual a D30, frente a +7,7 % con 20). Objetivos: sellar 12 cuias (15 desde el nivel 40) o hacer 20 vertidos (30 desde el 40); ganar 2 niveles (3 desde el 40); jugar el Reto desde el nivel 10, o una victoria sin comodines antes. El tramo se fija al empezar el día. Reto, Marea y vertidos cuentan en la campaña; `MakePours` también en el Reto.
+     - **Bolsita de TiTino:** +1 Morpho o +3 Marea, según el hash de la fecha.
+     - **Artesanías:** 2.500, 3.500, 5.000, 3.000, 4.500 y 6.000 semillas, por la cartera (sumidero nuevo `craft`). Se retiraron los dos marcos de avatar (no se podían poner).
+     - **Fuera:** el podio de la Liga (500/300/150; nadie lo pagaba) y el x2 de fin de semana del Reto (contradice 06 §4.1). El Reto vuelve a pagar 60.
+  3. **Textos: «Las apruebo tal cual»:** las filas nuevas pasan a `revisado_nativo` en en y pt-BR (y `aprobado_es` en es-419) con los nombres de la rama («Encargos de TiTino», «Bolsita de TiTino», «Artesanías», «Cuaderno de Expedición», «Flotilla»), como D-054 con el aviso ATT. Choque abierto, aceptado así por el dueño: «Cuaderno de Expedición» frente al «Cuaderno de campo» (`album`, glosario; 06 §4.6). Contenido cultural de las tapas («marajoara», «vitória-régia») sin asesor, por esa misma decisión.
+  4. **Quitar el pulso del bloqueador** (ayuda implícita; D-002).
+- **Decididas por el integrador con la recomendada** (el dueño: «si tienen recomendada vamos con esa»):
+  - `profile_schema` sigue en 3: las claves nuevas son opcionales. Un cliente 1.1.0 que reescriba un perfil nuevo pierde `daily_quests`, `crafts` y lo equipado (solo con dos dispositivos en versiones distintas).
+  - `SeedSource.Quest` en el código; en la analítica sale como `event` porque la lista de `source` de 08 §8.2 es cerrada. El sumidero `craft` tampoco está en la lista de `item_name`. Pendiente de editar 08 §8.2 y 04 §11.
+  - La cubeta de 30 de las Flotillas se queda como código sin uso (06 §6 y `docs/dev/liga.md` dicen 50, para la 1.2).
+- **Pendiente del dueño:**
+  - desplegar la pila web para `/r` (con `-c packageName`) y publicar en Firebase las claves `ui_share_daily_enabled` y `ui_share_daily_url`;
+  - adónde manda `/r` en iOS cuando haya ficha del App Store;
+  - si se muestra «Compartir» a menores de 13 (hoy sin filtro por edad).
