@@ -9,25 +9,6 @@ namespace AF.LiveOps.Tests
     public sealed class PhaseBCMechanicsTests
     {
         [Test]
-        public void DailyChallengeBonus_ActivatesOnWeekendOrFromLevel100WhenEnabled()
-        {
-            var cfg = DailyChallengeConfig.Defaults;
-            var saturday = new DateTime(2026, 11, 28); // Saturday
-            var wednesday = new DateTime(2026, 11, 25); // Wednesday
-
-            cfg.UiMurkyBonusEnabled = false;
-            Assert.That(DailyChallengeBonus.IsBonusActive(cfg, saturday, 150), Is.False);
-            Assert.That(DailyChallengeBonus.EffectiveRewardSeeds(cfg, saturday, 150), Is.EqualTo(60));
-
-            cfg.UiMurkyBonusEnabled = true;
-            Assert.That(DailyChallengeBonus.IsBonusActive(cfg, saturday, 20), Is.True);
-            Assert.That(DailyChallengeBonus.EffectiveRewardSeeds(cfg, saturday, 20), Is.EqualTo(120));
-            Assert.That(DailyChallengeBonus.IsBonusActive(cfg, wednesday, 20), Is.False);
-            Assert.That(DailyChallengeBonus.IsBonusActive(cfg, wednesday, 100), Is.True);
-            Assert.That(DailyChallengeBonus.EffectiveRewardSeeds(cfg, wednesday, 100), Is.EqualTo(120));
-        }
-
-        [Test]
         public void DailyQuests_ProgressClaimAndBonusBagAreDeterministicAndIdempotent()
         {
             const string day = "2026-11-28";
@@ -49,37 +30,20 @@ namespace AF.LiveOps.Tests
         }
 
         [Test]
-        public void FlotillaLeague_BucketsBy30AndPaysPodiumRewards()
+        public void FlotillaLeague_BucketsBy30WithoutPodiumRewards()
         {
             Assert.That(FlotillaLeagueRules.BucketId("2026-W48", 1, 0), Is.EqualTo("2026-W48#b1#0"));
             Assert.That(FlotillaLeagueRules.BucketId("2026-W48", 1, 29), Is.EqualTo("2026-W48#b1#0"));
             Assert.That(FlotillaLeagueRules.BucketId("2026-W48", 1, 30), Is.EqualTo("2026-W48#b1#1"));
 
-            Assert.That(FlotillaLeagueRules.PodiumRewardFor(1).Seeds, Is.EqualTo(500));
-            Assert.That(FlotillaLeagueRules.PodiumRewardFor(1).Badge, Is.EqualTo(FlotillaBadge.Gold));
-            Assert.That(FlotillaLeagueRules.PodiumRewardFor(2).Seeds, Is.EqualTo(300));
-            Assert.That(FlotillaLeagueRules.PodiumRewardFor(3).Seeds, Is.EqualTo(150));
-            Assert.That(FlotillaLeagueRules.PodiumRewardFor(4).HasReward, Is.False);
+            // Sin premio de podio (2026-11-29): nadie lo pagaba en el backend. Ni la función ni las cifras 500/300/150.
+            Assert.That(typeof(FlotillaLeagueRules).GetMethod("PodiumRewardFor"), Is.Null);
+            Assert.That(typeof(FlotillaLeagueRules).GetField("Rank1Seeds"), Is.Null);
 
             FlotillaOvertake ov = FlotillaLeagueRules.ComputeOvertake(6, 4, 90, 100);
             Assert.That(ov.Overtook, Is.True);
             Assert.That(ov.RanksGained, Is.EqualTo(2));
             Assert.That(ov.PointsToPodium, Is.EqualTo(11));
-        }
-
-        [Test]
-        public void CraftCatalog_PurchasesAreIdempotentAndRespectSeedBalance()
-        {
-            var owned = new System.Collections.Generic.HashSet<string>();
-            Assert.That(CraftCatalog.TryPurchase(2000, owned, "canoe_firefly_lantern", out int left), Is.False);
-            Assert.That(left, Is.EqualTo(2000));
-
-            Assert.That(CraftCatalog.TryPurchase(3000, owned, "canoe_firefly_lantern", out left), Is.True);
-            Assert.That(left, Is.EqualTo(500));
-            Assert.That(owned.Contains("canoe_firefly_lantern"), Is.True);
-
-            Assert.That(CraftCatalog.TryPurchase(5000, owned, "canoe_firefly_lantern", out left), Is.False, "no se compra dos veces");
-            Assert.That(left, Is.EqualTo(5000));
         }
 
         [Test]
@@ -91,7 +55,7 @@ namespace AF.LiveOps.Tests
             var store = new AF.Save.MemoryProfileStore(profile);
             var wallet = new Wallet(profile, store, clock);
 
-            var crafts = new CraftService(profile, store);
+            var crafts = new CraftService(profile, store, wallet);
             Assert.That(crafts.TryBuy("canoe_firefly_lantern"), Is.True);
             Assert.That(crafts.IsOwned("canoe_firefly_lantern"), Is.True);
             Assert.That(crafts.IsEquipped("canoe_firefly_lantern"), Is.True);

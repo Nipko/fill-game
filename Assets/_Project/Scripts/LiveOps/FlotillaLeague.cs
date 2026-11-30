@@ -3,29 +3,6 @@ using System;
 
 namespace AF.LiveOps
 {
-    /// <summary>Chapa temporal de podio semanal obtenida en «Tu Flotilla» (T10).</summary>
-    public enum FlotillaBadge
-    {
-        None = 0,
-        Gold = 1,
-        Silver = 2,
-        Bronze = 3,
-    }
-
-    /// <summary>Premio semanal de podio en «Tu Flotilla» (lunes 12:00 UTC).</summary>
-    public readonly struct FlotillaPodiumReward
-    {
-        public FlotillaPodiumReward(int seeds, FlotillaBadge badge)
-        {
-            Seeds = seeds;
-            Badge = badge;
-        }
-
-        public int Seeds { get; }
-        public FlotillaBadge Badge { get; }
-        public bool HasReward => Seeds > 0 || Badge != FlotillaBadge.None;
-    }
-
     /// <summary>Micro-aviso tras una victoria cuando el jugador supera a un rival en su Flotilla (T10).</summary>
     public readonly struct FlotillaOvertake
     {
@@ -44,34 +21,14 @@ namespace AF.LiveOps
     }
 
     /// <summary>
-    /// Reglas puras de la Liga por Flotillas de 30 jugadores y Podio Semanal (T10).
-    /// Idénticas al módulo de backend <c>infra/functions/league/flotilla.ts</c>.
+    /// Reglas puras de la Liga por Flotillas de 30 jugadores (T10), sin premio de podio: nadie lo pagaba en el backend y se
+    /// quitó por decisión del dueño (2026-11-29). Idénticas al módulo de backend <c>infra/functions/league/flotilla.ts</c>.
+    /// Hoy no las usa ni el cliente ni el backend; la cubeta semanal de 06 §6 es de 50 y llega en la 1.2 (<c>docs/dev/liga.md</c>).
     /// </summary>
     public static class FlotillaLeagueRules
     {
         /// <summary>Tamaño objetivo de cada cubeta de Flotilla.</summary>
         public const int BucketSize = 30;
-
-        /// <summary>Premio de podio del puesto 1 (semillas).</summary>
-        public const int Rank1Seeds = 500;
-
-        /// <summary>Premio de podio del puesto 2 (semillas).</summary>
-        public const int Rank2Seeds = 300;
-
-        /// <summary>Premio de podio del puesto 3 (semillas).</summary>
-        public const int Rank3Seeds = 150;
-
-        /// <summary>Premio semanal de podio para el puesto <paramref name="rank"/> (1-3; 0 fuera del podio).</summary>
-        public static FlotillaPodiumReward PodiumRewardFor(int rank)
-        {
-            switch (rank)
-            {
-                case 1: return new FlotillaPodiumReward(Rank1Seeds, FlotillaBadge.Gold);
-                case 2: return new FlotillaPodiumReward(Rank2Seeds, FlotillaBadge.Silver);
-                case 3: return new FlotillaPodiumReward(Rank3Seeds, FlotillaBadge.Bronze);
-                default: return new FlotillaPodiumReward(0, FlotillaBadge.None);
-            }
-        }
 
         /// <summary>
         /// Asigna deterministamente un jugador a una cubeta de Flotilla de <see cref="BucketSize"/> jugadores según su orden de

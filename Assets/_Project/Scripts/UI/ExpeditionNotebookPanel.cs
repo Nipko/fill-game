@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using AF.Economy;
+using AF.LiveOps;
 using AF.Localization;
 using AF.Presentation;
 using AF.Save;
@@ -85,8 +86,9 @@ namespace AF.UI
             _title.text = LogbookText.Title;
             SetSection(0, Loc.T("fact_sheet_title"), _profile.Album.Fruits.Count, 14);
             SetSection(1, Loc.T("settings_about_amazon"), _profile.Fauna.Sighted.Count, 14);
-            SetSection(2, PhaseCText.CraftTitle, _profile.Entitlements.Crafts.Count, CraftCatalog.All.Count);
-            SetSection(3, Loc.T("avatar_frames_title"), _profile.Entitlements.Frames.Count, 9);
+            // Solo cuenta lo que hay en cada catálogo: los marcos de Artesanías que salieron (2026-11-29) no suman.
+            SetSection(2, PhaseCText.CraftTitle, CraftCatalog.CountOwned(_profile.Entitlements.Crafts), CraftCatalog.All.Count);
+            SetSection(3, Loc.T("avatar_frames_title"), AvatarFrames.Owned(_profile.Entitlements.Frames).Count, AvatarFrames.Count);
             Layout();
         }
 

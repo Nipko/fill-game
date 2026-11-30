@@ -1,21 +1,8 @@
-// Reglas de la Liga por Flotillas de 30 jugadores y Podio Semanal (T10).
-// Espejo exacto de Assets/_Project/Scripts/LiveOps/FlotillaLeague.cs.
+// Reglas de la Liga por Flotillas de 30 jugadores (T10), sin premio de podio (decisión del dueño del 2026-11-29: nadie lo
+// pagaba). Espejo exacto de Assets/_Project/Scripts/LiveOps/FlotillaLeague.cs. Hoy no lo usa ninguna ruta; la cubeta
+// semanal de GDD 06 §6 es de 50 y llega en la 1.2 (docs/dev/liga.md).
 
 export const FLOTILLA_BUCKET_SIZE = 30;
-
-export type FlotillaBadge = 'none' | 'gold' | 'silver' | 'bronze';
-
-export interface FlotillaPodiumReward {
-  readonly seeds: number;
-  readonly badge: FlotillaBadge;
-}
-
-export function flotillaPodiumRewardFor(rank: number): FlotillaPodiumReward {
-  if (rank === 1) return { seeds: 500, badge: 'gold' };
-  if (rank === 2) return { seeds: 300, badge: 'silver' };
-  if (rank === 3) return { seeds: 150, badge: 'bronze' };
-  return { seeds: 0, badge: 'none' };
-}
 
 export function flotillaBucketId(weekId: string, paceBand: number, joinSequence: number): string {
   const band = Math.max(0, Math.min(2, Math.trunc(paceBand)));

@@ -140,6 +140,8 @@ namespace AF.Economy
                 case SeedSink.CanoesRefill: return CanoesRefillSeedPrice;
                 case SeedSink.ContinueCuia:
                     throw new ArgumentException("La Cuia de rescate se cotiza por tramo y por día (Wallet.QuoteRescue).", nameof(sink));
+                case SeedSink.Craft:
+                    throw new ArgumentException("Las Artesanías tienen el precio de su artículo (CraftCatalog), no de 08 §9.", nameof(sink));
                 default: throw new ArgumentOutOfRangeException(nameof(sink), sink, null);
             }
         }

@@ -368,7 +368,7 @@ namespace AF.Tests.EditMode
                 Assert.That(((SeedSource)i).ToId(), Is.EqualTo(sources[i]));
             }
 
-            var sinks = new[] { "undo_refill", "extra_cuia", "hint", "shuffle", "reveal", "skip", "continue_cuia", "canoes_refill" };
+            var sinks = new[] { "undo_refill", "extra_cuia", "hint", "shuffle", "reveal", "skip", "continue_cuia", "canoes_refill", "craft" };
             for (int i = 0; i < sinks.Length; i++)
             {
                 Assert.That(((SeedSink)i).ToId(), Is.EqualTo(sinks[i]));
