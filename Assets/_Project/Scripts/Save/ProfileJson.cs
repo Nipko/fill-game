@@ -186,6 +186,7 @@ namespace AF.Save
                 quests.Set("progress", IntList(p.DailyQuests.Progress));
                 quests.Set("claimed_mask", JsonNode.FromInt(p.DailyQuests.ClaimedMask));
                 quests.Set("bonus_claimed", JsonNode.FromBool(p.DailyQuests.BonusClaimed));
+                quests.Set("start_level", JsonNode.FromInt(p.DailyQuests.StartLevel));
                 root.Set("daily_quests", quests);
             }
 
@@ -489,9 +490,10 @@ namespace AF.Save
             {
                 var quests = new DailyQuestsData();
                 quests.DateLocal = TolerantString(questsNode, "date_local");
-                TolerantIntList(questsNode, "progress", quests.Progress);
+                PositionalIntList(questsNode, "progress", quests.Progress, DailyQuestsData.QuestCount); // con posición y repetidos
                 quests.ClaimedMask = Math.Max(0, TolerantInt(questsNode, "claimed_mask", 0));
                 quests.BonusClaimed = TolerantBool(questsNode, "bonus_claimed", false);
+                quests.StartLevel = Math.Max(-1, TolerantInt(questsNode, "start_level", -1)); // -1: sin tramo fijado (perfil anterior)
                 p.DailyQuests = quests;
             }
 
@@ -1407,6 +1409,19 @@ namespace AF.Save
                 {
                     target.Add(value);
                 }
+            }
+        }
+
+        // Lista de enteros por posición (daily_quests.progress, T9 [P]): exactamente `length` valores, en su sitio y con repetidos
+        // ([0,0,1] se lee [0,0,1], no [0,1] como con TolerantIntList). Lo que falta, o no es un entero, vale 0; lo que sobra, fuera.
+        private static void PositionalIntList(JsonNode parent, string key, List<int> target, int length)
+        {
+            target.Clear();
+            JsonNode? node = parent.Get(key);
+            IReadOnlyList<JsonNode>? items = node != null && node.Kind == JsonKind.Array ? node.Items : null;
+            for (int i = 0; i < length; i++)
+            {
+                target.Add(items != null && i < items.Count && TryInt(items[i], out int value) ? value : 0);
             }
         }
 

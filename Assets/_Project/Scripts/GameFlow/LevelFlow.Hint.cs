@@ -221,6 +221,8 @@ namespace AF.GameFlow
                         (_listener as IHintListener)?.OnHintThinking(false);
                         return;
                     }
+
+                    CountBoosterForEvents(); // CleanWin de T9 (LevelFlow.Events.cs)
                 }
 
                 result = result.AsCharged();

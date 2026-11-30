@@ -130,6 +130,7 @@ namespace AF.GameFlow
                 _revealSelecting = false;
                 PersistState(); // 2. guardar: si la app se cierra ahora, lo revelado ya está y no se cobró
                 RevealBooster.Pay(wallet, payment); // 3. cobrar (no puede faltar: se comprobó justo antes)
+                CountBoosterForEvents(); // CleanWin de T9 (LevelFlow.Events.cs)
                 if (_listener is IRevealListener reveal)
                 {
                     reveal.OnRevealSelection(false);

@@ -453,6 +453,16 @@ namespace AF.Save
             UnionSorted(merged.Entitlements.Frames, other.Entitlements.Frames);
             merged.Album.MergeFruits(other.Album);
 
+            // T11 [P]: las Artesanías por unión, como los marcos (un cosmético comprado con semillas no se pierde en un conflicto), y lo
+            // equipado, el del ganador o, si no lleva nada en esa categoría, el del otro.
+            UnionSorted(merged.Entitlements.Crafts, other.Entitlements.Crafts);
+            merged.Entitlements.CanoeOrnamentEquipped ??= other.Entitlements.CanoeOrnamentEquipped;
+            merged.Entitlements.SealLidEquipped ??= other.Entitlements.SealLidEquipped;
+
+            // T9 [P]: daily_quests. Con el mismo día, «o» de lo cobrado (claimed_mask y bonus_claimed: nunca se cobra dos veces en dos
+            // teléfonos) y el máximo del avance por posición; con días distintos, el más reciente entero.
+            MergeDailyQuests(merged, other.DailyQuests);
+
             // D-056 [P] (avatares.md §4.1): unión de los desbloqueados y los vistos, «o» en chosen y la elección más reciente.
             merged.Avatar.Merge(other.Avatar);
 
@@ -490,6 +500,50 @@ namespace AF.Save
                 o.InterstitialsSeen = Math.Max(o.InterstitialsSeen, offersOther.InterstitialsSeen);
                 o.NoAdsCardDate = MaxDate(o.NoAdsCardDate, offersOther.NoAdsCardDate);
                 o.StarterFirstSeenAt = MinTs(o.StarterFirstSeenAt, offersOther.StarterFirstSeenAt);
+            }
+        }
+
+        private static void MergeDailyQuests(Profile merged, DailyQuestsData? theirs)
+        {
+            if (theirs == null || theirs.DateLocal == null)
+            {
+                return;
+            }
+
+            DailyQuestsData? mine = merged.DailyQuests;
+            int order = mine == null || mine.DateLocal == null ? -1 : string.CompareOrdinal(mine.DateLocal, theirs.DateLocal);
+            if (order < 0)
+            {
+                var copy = new DailyQuestsData
+                {
+                    DateLocal = theirs.DateLocal,
+                    ClaimedMask = theirs.ClaimedMask,
+                    BonusClaimed = theirs.BonusClaimed,
+                    StartLevel = theirs.StartLevel,
+                };
+                copy.Progress.AddRange(theirs.Progress);
+                merged.DailyQuests = copy;
+                return;
+            }
+
+            if (order > 0)
+            {
+                return;
+            }
+
+            mine!.ClaimedMask |= theirs.ClaimedMask;
+            mine.BonusClaimed = mine.BonusClaimed || theirs.BonusClaimed;
+            mine.StartLevel = mine.StartLevel >= 0 ? mine.StartLevel : theirs.StartLevel;
+            for (int i = 0; i < theirs.Progress.Count; i++)
+            {
+                if (i < mine.Progress.Count)
+                {
+                    mine.Progress[i] = Math.Max(mine.Progress[i], theirs.Progress[i]);
+                }
+                else
+                {
+                    mine.Progress.Add(theirs.Progress[i]);
+                }
             }
         }
 

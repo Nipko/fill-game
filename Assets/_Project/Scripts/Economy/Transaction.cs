@@ -83,6 +83,12 @@ namespace AF.Economy
 
         /// <summary><c>event</c>: evento.</summary>
         Event = 11,
+
+        /// <summary>
+        /// Encargos de TiTino (T9 [P]). Se distingue en el código, pero en <c>earn_virtual_currency</c> sale como <c>event</c>: la
+        /// lista cerrada de <c>source</c> de 08 §8.2 y 04 §11 no tiene un valor propio; añadir <c>quest</c> es decisión del dueño.
+        /// </summary>
+        Quest = 12,
     }
 
     /// <summary>Sumidero de semillas, con el valor <c>item_name</c> de <c>spend_virtual_currency</c> (04 §11; 05 §2.2).</summary>
@@ -120,6 +126,7 @@ namespace AF.Economy
         {
             "win", "hard", "very_hard", "double_harvest", "streak", "calendar", "basket", "daily_challenge", "piggy", "iap",
             "refund", "event",
+            "event", // Quest (T9 [P]): sin valor propio en 08 §8.2
         };
 
         private static readonly string[] Sinks =

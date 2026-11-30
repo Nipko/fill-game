@@ -1178,7 +1178,7 @@ namespace AF.UI
 
                 case TapKind.Poured:
                     _lastRejectCuia = -1;
-                    GameBootstrap.Current?.RecordQuestProgress(AF.LiveOps.DailyQuestKind.MakePours);
+                    GameBootstrap.Current?.RecordQuestPour(result.Pour, flow.IsDaily); // Encargos (T9): vertidos y, en la campaña, sellos
                     SetLift(result.PreviousSelection, false);
                     EnqueuePour(flow, result.Pour);
                     AudioBoard.Music(flow.Level, flow.Session.Current); // AU1-AU2: una capa de percusión más al sellar

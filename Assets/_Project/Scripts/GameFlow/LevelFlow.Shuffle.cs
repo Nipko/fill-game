@@ -125,6 +125,7 @@ namespace AF.GameFlow
                 AppendShufflePrefix(session);
                 session.ApplyShuffle(outcome.Board!); // 1. aplicar
                 _shufflesUsed++;
+                CountBoosterForEvents(); // CleanWin de T9 (LevelFlow.Events.cs)
                 _taps.Clear();
                 PersistState(); // 2. guardar: si la app se cierra ahora, la ola ya está y no se cobró
                 if (!ShuffleBooster.Pay(wallet, payment).IsApplied) // 3. cobrar (no puede faltar: se comprobó en la oferta)

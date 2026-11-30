@@ -20,6 +20,7 @@ namespace AF.GameFlow
     {
         private DateTime _eventsStartUtc;
         private int _eventsUndoUsed;
+        private int _eventsBoostersPaid; // Morpho, Pororoca y Luciérnaga cobrados en el intento (CleanWin de T9)
         private bool _eventsStarted;
 
         /// <summary>Bus de eventos (null = sin bus: tests del flujo y la partida del Reto).</summary>
@@ -51,6 +52,7 @@ namespace AF.GameFlow
         {
             _eventsStartUtc = _clock.UtcNow;
             _eventsUndoUsed = 0;
+            _eventsBoostersPaid = 0;
             _eventsStarted = true;
             if (Events == null || IsDaily || _level == null)
             {
@@ -67,6 +69,19 @@ namespace AF.GameFlow
         {
             _eventsUndoUsed++;
         }
+
+        // Morpho, Pororoca o Luciérnaga cobrados: el intento ya no es una victoria sin comodines.
+        private void CountBoosterForEvents()
+        {
+            _eventsBoostersPaid++;
+        }
+
+        /// <summary>
+        /// El intento en curso no ha usado comodines (Encargos de TiTino, T9 [P]): ni Marea, ni cuias añadidas, ni Morpho, Pororoca o
+        /// Luciérnaga cobrados. Se cuenta desde el final de Llenar y teñir; un nivel reabierto tras cerrar la app empieza limpio
+        /// salvo por las cuias añadidas, que sí se guardan.
+        /// </summary>
+        public bool AttemptIsClean => _eventsUndoUsed == 0 && _eventsBoostersPaid == 0 && _attempt.Added.Count == 0;
 
         // ResolveWin, después de la Crecida (el x2 del río ya está en la Cosecha).
         private void PublishLevelWon()

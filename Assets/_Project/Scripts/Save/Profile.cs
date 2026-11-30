@@ -676,19 +676,35 @@ namespace AF.Save
         public bool Stuck { get; set; }
     }
 
+    /// <summary>Bloque <c>daily_quests</c> [P] (T9 · Encargos diarios de TiTino).</summary>
+    public sealed class DailyQuestsData
+    {
+        /// <summary>Encargos por día: <c>progress</c> siempre tiene este largo (por posición, con repetidos).</summary>
+        public const int QuestCount = 3;
+
+        /// <summary><c>date_local</c>: el día (<c>yyyy-MM-dd</c>) más reciente de los Encargos; una fecha anterior no lo cambia.</summary>
+        public string? DateLocal { get; set; }
+
+        /// <summary><c>progress</c>: avance de cada encargo, por posición.</summary>
+        public List<int> Progress { get; } = new List<int>(QuestCount);
+
+        /// <summary><c>claimed_mask</c>: bit i = encargo i cobrado.</summary>
+        public int ClaimedMask { get; set; }
+
+        /// <summary><c>bonus_claimed</c>: la Bolsita de TiTino del día ya se cobró.</summary>
+        public bool BonusClaimed { get; set; }
+
+        /// <summary>
+        /// <c>start_level</c> [P]: el <c>max_level</c> con que empezó el día; fija el tramo de los encargos para todo el día (en
+        /// los perfiles anteriores falta y vale -1: se toma el del momento de leerlo).
+        /// </summary>
+        public int StartLevel { get; set; } = -1;
+    }
+
     /// <summary>
     /// <c>entitlements</c> (08 §4.3): Sin anuncios, Mochila de inicio, skins (compradas y ganadas por hito), la skin puesta y los
     /// marcos.
     /// </summary>
-    /// <summary>Bloque <c>daily_quests</c> [P] (T9 · Encargos diarios de TiTino).</summary>
-    public sealed class DailyQuestsData
-    {
-        public string? DateLocal { get; set; }
-        public List<int> Progress { get; } = new List<int>();
-        public int ClaimedMask { get; set; }
-        public bool BonusClaimed { get; set; }
-    }
-
     public sealed class EntitlementsData
     {
         /// <summary><c>no_ads</c>: Sin anuncios comprado (<c>af_noads</c>, 05 §4.1).</summary>

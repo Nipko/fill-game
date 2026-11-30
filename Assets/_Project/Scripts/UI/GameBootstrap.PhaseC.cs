@@ -1,6 +1,8 @@
 #nullable enable
 using System;
+using AF.Core.Session;
 using AF.Economy;
+using AF.GameFlow;
 using AF.LiveOps;
 using AF.Platform;
 
@@ -35,15 +37,18 @@ namespace AF.UI
 
         private void SetUpPhaseC()
         {
-            if (_profile == null || _profileStore == null || _wallet == null || _art == null)
+            if (_profile == null || _saveBatch == null || _wallet == null || _art == null)
             {
                 return;
             }
 
+            // El lote de guardado firma el perfil (integrity.hmac, B8) y lo escribe una vez por acción; el almacén crudo
+            // (_profileStore) lo escribiría sin firma. Los Encargos guardan por el lote (su avance sale con el guardado del nivel);
+            // las Artesanías, que gastan semillas, por su vía síncrona, como la cartera.
             IClock clock = _logbookClock ?? LaunchOptions.ClockOverride ?? SystemClock.Instance;
-            _questService = new DailyQuestService(_profile, _profileStore, _wallet, clock);
+            _questService = new DailyQuestService(_profile, _saveBatch, _wallet, clock);
             _questsPanel = new DailyQuestsPanel(transform, _art, _questService, CloseQuests);
-            _craftService = new CraftService(_profile, _profileStore);
+            _craftService = new CraftService(_profile, _saveBatch.Durable);
             _craftsPanel = new CraftsPanel(transform, _art, _craftService, CloseCrafts);
             _craftsPanel.CraftChanged = SyncEquippedCrafts;
             _expeditionPanel = new ExpeditionNotebookPanel(transform, _art, _profile, CloseExpedition);
@@ -59,6 +64,22 @@ namespace AF.UI
                 _logbookScreen.QuestsRequested = OpenQuests;
                 _logbookScreen.ExpeditionRequested = OpenExpedition;
             }
+
+            if (_flow != null)
+            {
+                _flow.LevelPlayed += OnLevelPlayedQuests; // solo la campaña: el Reto tiene su propio flujo y su encargo
+            }
+        }
+
+        // Victoria de campaña (dentro del lote del fin de nivel: el avance sale en esa misma escritura): WinLevels y CleanWin.
+        private void OnLevelPlayedQuests(LevelPlayedInfo info)
+        {
+            if (_questService == null || _profile == null || !info.Won || info.Daily)
+            {
+                return;
+            }
+
+            _questService.RecordCampaignWin(_profile.Progress.MaxLevel, info.Clean);
         }
 
         private void SyncEquippedCrafts()
@@ -106,6 +127,20 @@ namespace AF.UI
         public void CloseCrafts()
         {
             _craftsPanel?.Hide();
+        }
+
+        /// <summary>
+        /// Un vertido (GameScreen, antes del guardado del nivel que lo sigue): <c>MakePours</c> y, en la campaña, <c>SealCuias</c>
+        /// con las cuias que selló. Sin asignaciones.
+        /// </summary>
+        internal void RecordQuestPour(in PourResult pour, bool daily)
+        {
+            if (_questService == null || _profile == null)
+            {
+                return;
+            }
+
+            _questService.RecordPour(_profile.Progress.MaxLevel, daily ? 0 : DailyQuestRules.SealsIn(pour));
         }
 
         /// <summary>Registra avance de un encargo diario desde el flujo de juego (sin coste si el servicio no existe).</summary>

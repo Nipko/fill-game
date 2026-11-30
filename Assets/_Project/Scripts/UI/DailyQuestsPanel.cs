@@ -152,15 +152,5 @@ namespace AF.UI
             float top = Mathf.Max(48f, (_canvas.Height - y) * 0.5f);
             ModalKit.Size(_panel, _surface, _art, x, top, w, y);
         }
-
-        private static string QuestLabel(DailyQuestKind kind, int target)
-        {
-            switch (kind)
-            {
-                case DailyQuestKind.PlayDailyChallenge: return DailyText.Title;
-                case DailyQuestKind.WinLevels: return UiText.Level(target);
-                default: return LogbookText.Plain(LogbookText.Keys.Title);
-            }
-        }
     }
 }

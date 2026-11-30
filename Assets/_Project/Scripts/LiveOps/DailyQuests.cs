@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using AF.Core.Session;
 using AF.Economy;
 
 namespace AF.LiveOps
@@ -7,7 +8,7 @@ namespace AF.LiveOps
     /// <summary>Tipo de objetivo de un Encargo diario de TiTino (T9).</summary>
     public enum DailyQuestKind
     {
-        /// <summary>Sellar N cuias (campaña o Reto).</summary>
+        /// <summary>Sellar N cuias en la campaña.</summary>
         SealCuias = 0,
 
         /// <summary>Ganar N niveles de campaña.</summary>
@@ -19,7 +20,7 @@ namespace AF.LiveOps
         /// <summary>Realizar N vertidos.</summary>
         MakePours = 3,
 
-        /// <summary>Ganar un nivel sin usar comodines.</summary>
+        /// <summary>Ganar un nivel de campaña sin usar comodines (ni Marea, ni cuias añadidas, ni Morpho, Pororoca o Luciérnaga).</summary>
         CleanWin = 4,
     }
 
@@ -43,14 +44,20 @@ namespace AF.LiveOps
     {
         public const int QuestCount = 3;
 
+        /// <summary>Sin tramo fijado (perfil anterior a <c>start_level</c>): se fija con el <c>max_level</c> del momento.</summary>
+        public const int NoStartLevel = -1;
+
         public string? DateLocal { get; set; }
         public int[] Progress { get; } = new int[QuestCount];
         public int ClaimedMask { get; set; }
         public bool BonusClaimed { get; set; }
 
+        /// <summary>El <c>max_level</c> con que empezó el día: fija los encargos del día entero (no cambian al subir de tramo).</summary>
+        public int StartLevel { get; set; } = NoStartLevel;
+
         public bool IsClaimed(int index) => (ClaimedMask & (1 << index)) != 0;
 
-        public void ResetFor(string dateLocal)
+        public void ResetFor(string dateLocal, int startLevel)
         {
             DateLocal = dateLocal;
             for (int i = 0; i < QuestCount; i++)
@@ -60,19 +67,26 @@ namespace AF.LiveOps
 
             ClaimedMask = 0;
             BonusClaimed = false;
+            StartLevel = Math.Max(0, startLevel);
         }
     }
 
     /// <summary>
     /// Reglas puras y deterministas de «Encargos de TiTino» (T9): 3 objetivos cortos por fecha local y tramo, sin servidor.
-    /// Cada encargo paga 30 semillas y completar los 3 entrega la Bolsita de TiTino (+1 Morpho en días pares, +3 Marea en impares).
+    /// Cada encargo paga 30 semillas y completar los 3 entrega la Bolsita de TiTino: +1 Morpho o +3 Marea, según el hash FNV-1a
+    /// de la fecha (bit 0), no según el día par o impar.
+    /// <para>
+    /// El día de los encargos es el más reciente que se ha visto (<see cref="Roll"/>): una fecha posterior empieza un día nuevo y
+    /// una anterior (el reloj del teléfono hacia atrás) no cambia nada, como la Bitácora (<see cref="LoginCalendarRules"/>): así
+    /// alternar la fecha A → B → A no da encargos ni Bolsita nuevos. El tramo se fija al empezar el día (<c>StartLevel</c>).
+    /// </para>
     /// </summary>
     public static class DailyQuestRules
     {
         public const int QuestRewardSeeds = 30;
         public const int AllClaimedMask = 0b111;
 
-        /// <summary>Genera los 3 encargos deterministas para <paramref name="dateKey"/> y <paramref name="maxLevel"/>.</summary>
+        /// <summary>Genera los 3 encargos deterministas para <paramref name="dateKey"/> y <paramref name="maxLevel"/> (para la UI).</summary>
         public static DailyQuestDef[] Generate(string dateKey, int maxLevel)
         {
             if (string.IsNullOrEmpty(dateKey))
@@ -80,25 +94,43 @@ namespace AF.LiveOps
                 throw new ArgumentNullException(nameof(dateKey));
             }
 
-            uint hash = Fnv1a(dateKey);
-            int sealTarget = maxLevel >= 40 ? 15 : 12;
-            int winTarget = maxLevel >= 40 ? 3 : 2;
-            int pourTarget = maxLevel >= 40 ? 30 : 20;
+            var defs = new DailyQuestDef[DailyQuestRecord.QuestCount];
+            for (int i = 0; i < defs.Length; i++)
+            {
+                defs[i] = Def(dateKey, maxLevel, i);
+            }
 
-            var q0 = (hash & 1u) == 0u
-                ? new DailyQuestDef(DailyQuestKind.SealCuias, sealTarget, QuestRewardSeeds)
-                : new DailyQuestDef(DailyQuestKind.MakePours, pourTarget, QuestRewardSeeds);
-
-            var q1 = new DailyQuestDef(DailyQuestKind.WinLevels, winTarget, QuestRewardSeeds);
-
-            var q2 = maxLevel >= 10 && ((hash >> 1) & 1u) == 0u
-                ? new DailyQuestDef(DailyQuestKind.PlayDailyChallenge, 1, QuestRewardSeeds)
-                : new DailyQuestDef(DailyQuestKind.CleanWin, 1, QuestRewardSeeds);
-
-            return new[] { q0, q1, q2 };
+            return defs;
         }
 
-        /// <summary>Premio determinista de la Bolsita de TiTino al completar los 3 encargos: +1 Morpho o +3 Marea.</summary>
+        /// <summary>El encargo <paramref name="index"/> (0..2) de <see cref="Generate"/>, sin reservar memoria.</summary>
+        public static DailyQuestDef Def(string dateKey, int maxLevel, int index)
+        {
+            if (string.IsNullOrEmpty(dateKey))
+            {
+                throw new ArgumentNullException(nameof(dateKey));
+            }
+
+            uint hash = Fnv1a(dateKey);
+            bool high = maxLevel >= 40;
+            switch (index)
+            {
+                case 0:
+                    return (hash & 1u) == 0u
+                        ? new DailyQuestDef(DailyQuestKind.SealCuias, high ? 15 : 12, QuestRewardSeeds)
+                        : new DailyQuestDef(DailyQuestKind.MakePours, high ? 30 : 20, QuestRewardSeeds);
+                case 1:
+                    return new DailyQuestDef(DailyQuestKind.WinLevels, high ? 3 : 2, QuestRewardSeeds);
+                case 2:
+                    return maxLevel >= 10 && ((hash >> 1) & 1u) == 0u
+                        ? new DailyQuestDef(DailyQuestKind.PlayDailyChallenge, 1, QuestRewardSeeds)
+                        : new DailyQuestDef(DailyQuestKind.CleanWin, 1, QuestRewardSeeds);
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(index), index, null);
+            }
+        }
+
+        /// <summary>Premio determinista de la Bolsita de TiTino al completar los 3 encargos: +1 Morpho o +3 Marea (bit 0 del hash de la fecha).</summary>
         public static StockDelta BonusBagReward(string dateKey)
         {
             uint hash = Fnv1a(dateKey);
@@ -107,9 +139,52 @@ namespace AF.LiveOps
                 : StockDelta.Of(BoosterKind.Undo, 3);
         }
 
+        /// <summary>
+        /// Pone <paramref name="record"/> en el día de los encargos: si <paramref name="todayKey"/> es posterior al guardado (o no
+        /// hay ninguno), empieza ese día con el tramo de <paramref name="maxLevel"/> y devuelve true; si es el mismo o anterior (reloj
+        /// hacia atrás), conserva el día más reciente y su estado. Un registro sin tramo (perfil antiguo) toma
+        /// <paramref name="maxLevel"/> (también devuelve true: hay que guardarlo).
+        /// </summary>
+        public static bool Roll(DailyQuestRecord record, string todayKey, int maxLevel)
+        {
+            if (record == null)
+            {
+                throw new ArgumentNullException(nameof(record));
+            }
+
+            if (string.IsNullOrEmpty(todayKey))
+            {
+                throw new ArgumentNullException(nameof(todayKey));
+            }
+
+            if (record.DateLocal == null || string.CompareOrdinal(todayKey, record.DateLocal) > 0)
+            {
+                record.ResetFor(todayKey, maxLevel);
+                return true;
+            }
+
+            if (record.StartLevel < 0)
+            {
+                record.StartLevel = Math.Max(0, maxLevel);
+                return true;
+            }
+
+            return false;
+        }
+
         /// <summary>Avanza el progreso de los encargos de tipo <paramref name="kind"/> en <paramref name="amount"/>.</summary>
         public static bool Record(DailyQuestRecord record, string todayKey, int maxLevel, DailyQuestKind kind, int amount = 1)
         {
+            return Record(record, todayKey, maxLevel, kind, amount, out _);
+        }
+
+        /// <summary>
+        /// Avanza el progreso de los encargos de tipo <paramref name="kind"/> en <paramref name="amount"/>, sin reservar memoria.
+        /// <paramref name="completed"/> = algún encargo llegó a su objetivo con este avance (entonces vale la pena guardar).
+        /// </summary>
+        public static bool Record(DailyQuestRecord record, string todayKey, int maxLevel, DailyQuestKind kind, int amount, out bool completed)
+        {
+            completed = false;
             if (record == null)
             {
                 throw new ArgumentNullException(nameof(record));
@@ -120,19 +195,17 @@ namespace AF.LiveOps
                 return false;
             }
 
-            if (!string.Equals(record.DateLocal, todayKey, StringComparison.Ordinal))
-            {
-                record.ResetFor(todayKey);
-            }
-
-            DailyQuestDef[] defs = Generate(todayKey, maxLevel);
+            Roll(record, todayKey, maxLevel);
+            string day = record.DateLocal!;
             bool changed = false;
             for (int i = 0; i < DailyQuestRecord.QuestCount; i++)
             {
-                if (defs[i].Kind == kind && record.Progress[i] < defs[i].Target)
+                DailyQuestDef def = Def(day, record.StartLevel, i);
+                if (def.Kind == kind && record.Progress[i] < def.Target)
                 {
-                    record.Progress[i] = Math.Min(defs[i].Target, record.Progress[i] + amount);
+                    record.Progress[i] = Math.Min(def.Target, record.Progress[i] + amount);
                     changed = true;
+                    completed |= record.Progress[i] >= def.Target;
                 }
             }
 
@@ -147,36 +220,55 @@ namespace AF.LiveOps
                 return 0;
             }
 
-            if (!string.Equals(record.DateLocal, todayKey, StringComparison.Ordinal) || record.IsClaimed(index))
+            Roll(record, todayKey, maxLevel);
+            if (record.IsClaimed(index))
             {
                 return 0;
             }
 
-            DailyQuestDef[] defs = Generate(todayKey, maxLevel);
-            if (record.Progress[index] < defs[index].Target)
+            DailyQuestDef def = Def(record.DateLocal!, record.StartLevel, index);
+            if (record.Progress[index] < def.Target)
             {
                 return 0;
             }
 
             record.ClaimedMask |= 1 << index;
-            return defs[index].RewardSeeds;
+            return def.RewardSeeds;
         }
 
-        /// <summary>Reclama la Bolsita de TiTino si los 3 encargos ya fueron reclamados hoy.</summary>
+        /// <summary>Reclama la Bolsita de TiTino si los 3 encargos del día ya fueron reclamados.</summary>
         public static StockDelta TryClaimBonus(DailyQuestRecord record, string todayKey)
         {
-            if (record == null || !string.Equals(record.DateLocal, todayKey, StringComparison.Ordinal))
+            if (record == null || string.IsNullOrEmpty(todayKey))
             {
                 return StockDelta.None;
             }
 
+            Roll(record, todayKey, record.StartLevel);
             if (record.BonusClaimed || record.ClaimedMask != AllClaimedMask)
             {
                 return StockDelta.None;
             }
 
             record.BonusClaimed = true;
-            return BonusBagReward(todayKey);
+            return BonusBagReward(record.DateLocal!);
+        }
+
+        /// <summary>
+        /// Cuias que dejó selladas un vertido (R5, R10 c): las de <see cref="AF.Core.Rules.PourEvents.SealedMask"/> (también las que
+        /// sella el punto fijo), o la que recibió si el resultado no trae el detalle de las etapas. Sin reservar memoria.
+        /// </summary>
+        public static int SealsIn(in PourResult pour)
+        {
+            int mask = pour.Events.SealedMask;
+            int n = 0;
+            while (mask != 0)
+            {
+                mask &= mask - 1;
+                n++;
+            }
+
+            return n == 0 && pour.TargetSealed ? 1 : n;
         }
 
         private static uint Fnv1a(string s)

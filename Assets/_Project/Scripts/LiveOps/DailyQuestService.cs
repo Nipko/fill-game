@@ -52,6 +52,11 @@ namespace AF.LiveOps
     /// <summary>
     /// Servicio de «Encargos de TiTino» (T9): conecta <see cref="DailyQuestRules"/> con el perfil (<see cref="Profile"/>),
     /// la cartera (<see cref="Wallet"/>) y el reloj local (<see cref="IClock"/>). Sin motor ni servidor.
+    /// <para>
+    /// El avance (<see cref="Record"/>, <see cref="RecordPour"/>, <see cref="RecordCampaignWin"/>) no reserva memoria y solo escribe
+    /// el bloque <c>daily_quests</c> del perfil en memoria: lo lleva a disco el guardado del nivel que sigue (tras cada vertido y en
+    /// la victoria, 02 R8). Solo guarda por su cuenta cuando un encargo se completa. Los cobros guardan con la cartera.
+    /// </para>
     /// </summary>
     public sealed class DailyQuestService
     {
@@ -59,6 +64,7 @@ namespace AF.LiveOps
         private readonly IProfileStore _store;
         private readonly Wallet _wallet;
         private readonly IClock _clock;
+        private readonly DailyQuestRecord _rec = new DailyQuestRecord();
 
         public DailyQuestService(Profile profile, IProfileStore store, Wallet wallet, IClock clock)
         {
@@ -68,57 +74,92 @@ namespace AF.LiveOps
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         }
 
+        /// <summary>Guardados propios del servicio (un encargo completado o un cobro; diagnóstico y tests).</summary>
+        public int Saves { get; private set; }
+
         public DailyQuestSnapshot Peek(int maxLevel)
         {
             string today = _clock.LocalDateKey();
-            DailyQuestRecord rec = ReadRecord(today);
-            DailyQuestDef[] defs = DailyQuestRules.Generate(today, maxLevel);
+            Load();
+            DailyQuestRules.Roll(_rec, today, maxLevel); // solo para mostrar: no se escribe
+            string day = _rec.DateLocal!;
+            DailyQuestDef[] defs = DailyQuestRules.Generate(day, _rec.StartLevel);
             var prog = new int[DailyQuestRecord.QuestCount];
-            Array.Copy(rec.Progress, prog, DailyQuestRecord.QuestCount);
-            return new DailyQuestSnapshot(today, defs, prog, rec.ClaimedMask, rec.BonusClaimed, DailyQuestRules.BonusBagReward(today));
+            Array.Copy(_rec.Progress, prog, DailyQuestRecord.QuestCount);
+            return new DailyQuestSnapshot(day, defs, prog, _rec.ClaimedMask, _rec.BonusClaimed, DailyQuestRules.BonusBagReward(day));
         }
 
+        /// <summary>Avanza los encargos de <paramref name="kind"/>. Devuelve si cambió algún progreso.</summary>
         public bool Record(int maxLevel, DailyQuestKind kind, int amount = 1)
         {
             string today = _clock.LocalDateKey();
-            DailyQuestRecord rec = ReadRecord(today);
-            if (!DailyQuestRules.Record(rec, today, maxLevel, kind, amount))
+            Load();
+            bool rolled = DailyQuestRules.Roll(_rec, today, maxLevel);
+            bool changed = DailyQuestRules.Record(_rec, today, maxLevel, kind, amount, out bool completed);
+            if (rolled || changed)
             {
-                return false;
+                Store();
             }
 
-            WriteRecord(rec);
-            _store.Save(_profile);
-            return true;
+            if (completed)
+            {
+                Save();
+            }
+
+            return changed;
+        }
+
+        /// <summary>Un vertido de la campaña con <paramref name="seals"/> cuias selladas: <c>MakePours</c> y <c>SealCuias</c>.</summary>
+        public bool RecordPour(int maxLevel, int seals)
+        {
+            bool changed = Record(maxLevel, DailyQuestKind.MakePours, 1);
+            if (seals > 0)
+            {
+                changed |= Record(maxLevel, DailyQuestKind.SealCuias, seals);
+            }
+
+            return changed;
+        }
+
+        /// <summary>Una victoria de campaña: <c>WinLevels</c> y, si fue sin comodines, <c>CleanWin</c>.</summary>
+        public bool RecordCampaignWin(int maxLevel, bool clean)
+        {
+            bool changed = Record(maxLevel, DailyQuestKind.WinLevels, 1);
+            if (clean)
+            {
+                changed |= Record(maxLevel, DailyQuestKind.CleanWin, 1);
+            }
+
+            return changed;
         }
 
         public int TryClaimQuest(int maxLevel, int index)
         {
             string today = _clock.LocalDateKey();
-            DailyQuestRecord rec = ReadRecord(today);
-            int seeds = DailyQuestRules.TryClaimQuest(rec, today, maxLevel, index);
+            Load();
+            int seeds = DailyQuestRules.TryClaimQuest(_rec, today, maxLevel, index);
             if (seeds <= 0)
             {
                 return 0;
             }
 
-            WriteRecord(rec);
-            _wallet.Apply(Transaction.Earn(SeedSource.Calendar, seeds));
-            _store.Save(_profile);
+            Store();
+            _wallet.Apply(Transaction.Earn(SeedSource.Quest, seeds)); // guarda el perfil entero, con el encargo cobrado
+            Save();
             return seeds;
         }
 
         public StockDelta TryClaimBonus()
         {
             string today = _clock.LocalDateKey();
-            DailyQuestRecord rec = ReadRecord(today);
-            StockDelta bag = DailyQuestRules.TryClaimBonus(rec, today);
+            Load();
+            StockDelta bag = DailyQuestRules.TryClaimBonus(_rec, today);
             if (bag.IsZero)
             {
                 return StockDelta.None;
             }
 
-            WriteRecord(rec);
+            Store();
             for (int k = 0; k < BoosterKinds.Count; k++)
             {
                 int units = bag.Get((BoosterKind)k);
@@ -128,46 +169,67 @@ namespace AF.LiveOps
                 }
             }
 
-            _store.Save(_profile);
+            Save();
             return bag;
         }
 
-        private DailyQuestRecord ReadRecord(string today)
+        private void Save()
         {
-            var rec = new DailyQuestRecord();
-            DailyQuestsData? data = _profile.DailyQuests;
-            if (data != null && string.Equals(data.DateLocal, today, StringComparison.Ordinal))
-            {
-                rec.DateLocal = data.DateLocal;
-                for (int i = 0; i < DailyQuestRecord.QuestCount && i < data.Progress.Count; i++)
-                {
-                    rec.Progress[i] = Math.Max(0, data.Progress[i]);
-                }
-
-                rec.ClaimedMask = data.ClaimedMask;
-                rec.BonusClaimed = data.BonusClaimed;
-            }
-            else
-            {
-                rec.ResetFor(today);
-            }
-
-            return rec;
+            Saves++;
+            _store.Save(_profile);
         }
 
-        private void WriteRecord(DailyQuestRecord rec)
+        // Copia daily_quests del perfil en el registro reutilizado, sin reservar memoria.
+        private void Load()
         {
-            DailyQuestsData data = _profile.DailyQuests ?? new DailyQuestsData();
-            data.DateLocal = rec.DateLocal;
-            data.Progress.Clear();
-            for (int i = 0; i < DailyQuestRecord.QuestCount; i++)
+            DailyQuestsData? data = _profile.DailyQuests;
+            if (data == null)
             {
-                data.Progress.Add(rec.Progress[i]);
+                _rec.DateLocal = null;
+                for (int i = 0; i < DailyQuestRecord.QuestCount; i++)
+                {
+                    _rec.Progress[i] = 0;
+                }
+
+                _rec.ClaimedMask = 0;
+                _rec.BonusClaimed = false;
+                _rec.StartLevel = DailyQuestRecord.NoStartLevel;
+                return;
             }
 
-            data.ClaimedMask = rec.ClaimedMask;
-            data.BonusClaimed = rec.BonusClaimed;
-            _profile.DailyQuests = data;
+            _rec.DateLocal = data.DateLocal;
+            for (int i = 0; i < DailyQuestRecord.QuestCount; i++)
+            {
+                _rec.Progress[i] = i < data.Progress.Count ? Math.Max(0, data.Progress[i]) : 0;
+            }
+
+            _rec.ClaimedMask = data.ClaimedMask & DailyQuestRules.AllClaimedMask;
+            _rec.BonusClaimed = data.BonusClaimed;
+            _rec.StartLevel = data.StartLevel < 0 ? DailyQuestRecord.NoStartLevel : data.StartLevel;
+        }
+
+        // Escribe el registro en daily_quests, en su sitio (la lista solo se rehace si no tiene el largo).
+        private void Store()
+        {
+            DailyQuestsData data = _profile.DailyQuests ??= new DailyQuestsData();
+            data.DateLocal = _rec.DateLocal;
+            if (data.Progress.Count != DailyQuestRecord.QuestCount)
+            {
+                data.Progress.Clear();
+                for (int i = 0; i < DailyQuestRecord.QuestCount; i++)
+                {
+                    data.Progress.Add(0);
+                }
+            }
+
+            for (int i = 0; i < DailyQuestRecord.QuestCount; i++)
+            {
+                data.Progress[i] = _rec.Progress[i];
+            }
+
+            data.ClaimedMask = _rec.ClaimedMask;
+            data.BonusClaimed = _rec.BonusClaimed;
+            data.StartLevel = _rec.StartLevel;
         }
     }
 }
