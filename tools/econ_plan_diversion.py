@@ -7,8 +7,9 @@ econ_plan_diversion.py — Impacto en la economía de semillas de las recompensa
 Reutiliza tools/econ_sim.py (escenario B canónico, sin tocarlo: su salida por defecto sigue idéntica a tools/out/econ_B.md)
 y le suma, por subclase de Sim, lo que la rama añade:
 
-  * Encargos de TiTino (LiveOps/DailyQuests.cs): 3 encargos al día de 30 semillas (QuestRewardSeeds) y, con los 3
-    cobrados, la Bolsita: +1 Morpho o +3 Marea según la fecha (BonusBagReward; aquí, alternando por día). Encargo 0 =
+  * Encargos de TiTino (LiveOps/DailyQuests.cs): 3 encargos al día de 30 semillas (el QuestRewardSeeds de la rama;
+    se adoptó 20, D-071, que simula la variante «encargos20») y, con los 3 cobrados, la Bolsita: +1 Morpho o +3 Marea
+    según la fecha (BonusBagReward; aquí, alternando por día). Encargo 0 =
     sellar 12/15 cuias o 20/30 vertidos (≈ 2 victorias o 3 intentos); encargo 1 = ganar 2/3 niveles (3 desde el 40);
     encargo 2 = jugar el Reto del río (desde el 10, la mitad de los días) o una victoria limpia (cualquier victoria).
     El jugador cobra cada encargo hecho con probabilidad p_claim [P] por perfil.

@@ -278,6 +278,7 @@ namespace AF.GameFlow
                     && _wallet!.Apply(Transaction.GrantStock(BoosterKind.ExtraCuia, BoosterConfig.ExtraCuiaTutorialUnits)).IsApplied)
                 {
                     _attempt.ExtraCuiaGifted = true;
+                    _attempt.ExtraCuiaGiftPending = true; // CleanWin de T9: la cuia que pague este regalo no cuenta como comodín
                     _listener.OnExtraCuiaGifted(BoosterConfig.ExtraCuiaTutorialUnits);
                 }
 

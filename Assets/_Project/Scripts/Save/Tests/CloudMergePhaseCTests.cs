@@ -7,7 +7,8 @@ namespace AF.Save.Tests
 {
     /// <summary>
     /// La fusión con la nube de lo que añade la Fase C (T9 Encargos de TiTino y T11 Artesanías) [P]: <c>daily_quests</c> con el
-    /// mismo día («o» de lo cobrado y máximo del avance por posición) y con días distintos (gana el más reciente), y las Artesanías
+    /// mismo día y tramo («o» de lo cobrado y máximo del avance por posición), con el mismo día y otro tramo (el bloque del ganador)
+    /// y con días distintos (gana el más reciente), y las Artesanías
     /// por unión con lo equipado conservado.
     /// </summary>
     public sealed class CloudMergePhaseCTests
@@ -73,6 +74,40 @@ namespace AF.Save.Tests
             (Profile none, Profile some) = Pair();
             some.DailyQuests = Quests("2026-11-28", 0b010, false, 0, 2, 0);
             Assert.That(CloudMerge.Resolve(none, some).Merged.DailyQuests!.ClaimedMask, Is.EqualTo(0b010), "sin registro en el ganador, el del otro");
+        }
+
+        [Test]
+        public void DailyQuests_SameDay_OtherTier_KeepsTheWinnersBlock()
+        {
+            // El mismo día empezado con el 5 en un teléfono y con el 12 en el otro: en la posición 2 puede haber CleanWin en uno y
+            // el Reto del río en el otro, así que no se suma por posición.
+            (Profile local, Profile cloud) = Pair();
+            local.DailyQuests = Quests("2026-11-28", 0b001, false, 5, 0, 0);
+            local.DailyQuests.StartLevel = 12;
+            cloud.DailyQuests = Quests("2026-11-28", 0b100, true, 2, 2, 1);
+            cloud.DailyQuests.StartLevel = 5;
+
+            CloudMergeResult r = CloudMerge.Resolve(local, cloud);
+            Assert.That(r.Winner, Is.EqualTo(CloudMergeWinner.Local));
+            DailyQuestsData m = r.Merged.DailyQuests!;
+            Assert.That(m.StartLevel, Is.EqualTo(12), "el tramo del ganador");
+            Assert.That(m.ClaimedMask, Is.EqualTo(0b001), "el encargo 2 cobrado en el otro era otro encargo");
+            Assert.That(m.Progress, Is.EqualTo(new[] { 5, 0, 0 }));
+            Assert.That(m.BonusClaimed, Is.True, "la Bolsita no va por posición: nunca dos veces");
+
+            // Otro start_level en el mismo tramo: los mismos encargos, se combinan.
+            (Profile l2, Profile c2) = Pair();
+            l2.DailyQuests = Quests("2026-11-28", 0b001, false, 5, 0, 0);
+            l2.DailyQuests.StartLevel = 41;
+            c2.DailyQuests = Quests("2026-11-28", 0b100, false, 2, 2, 1);
+            c2.DailyQuests.StartLevel = 60;
+            DailyQuestsData m2 = CloudMerge.Resolve(l2, c2).Merged.DailyQuests!;
+            Assert.That(m2.ClaimedMask, Is.EqualTo(0b101));
+            Assert.That(m2.Progress, Is.EqualTo(new[] { 5, 2, 1 }));
+            Assert.That(DailyQuestsData.QuestTier(9), Is.EqualTo(0));
+            Assert.That(DailyQuestsData.QuestTier(10), Is.EqualTo(1));
+            Assert.That(DailyQuestsData.QuestTier(39), Is.EqualTo(1));
+            Assert.That(DailyQuestsData.QuestTier(40), Is.EqualTo(2));
         }
 
         [Test]

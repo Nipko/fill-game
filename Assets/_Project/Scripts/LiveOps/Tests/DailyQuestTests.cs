@@ -11,8 +11,9 @@ namespace AF.LiveOps.Tests
 {
     /// <summary>
     /// Encargos de TiTino (T9 [P]): cada tipo avanza desde su señal (vertido, sello, victoria y victoria sin comodines), el día
-    /// más reciente manda con el reloj hacia atrás, el tramo se fija al empezar el día, el avance no guarda por su cuenta salvo al
-    /// completar un encargo, los cobros entran con <see cref="SeedSource.Quest"/> y <c>progress</c> se lee por posición.
+    /// más reciente manda con el reloj hacia atrás, el tramo se fija al empezar el día, el avance de un vertido no guarda nunca y el
+    /// resto solo al completar un encargo, un guardado propio que falla no lanza, los cobros entran con
+    /// <see cref="SeedSource.Quest"/> y <c>progress</c> se lee por posición.
     /// </summary>
     public sealed class DailyQuestTests
     {
@@ -181,22 +182,99 @@ namespace AF.LiveOps.Tests
         }
 
         [Test]
-        public void Progress_SavesOnlyWhenAQuestIsCompleted()
+        public void PourProgress_NeverSaves_EvenWhenItCompletesAQuest()
         {
+            // RecordPour va en mitad del vertido, fuera del lote: el guardado del nivel que lo sigue lleva el perfil entero (02 R8).
             var rig = new Rig(DayWith(0, DailyQuestKind.MakePours, 50));
             int before = rig.Store.SaveCount;
             DailyQuestSnapshot s = rig.Service.Peek(rig.MaxLevel);
-            int target = s.Quests[IndexOf(s, DailyQuestKind.MakePours)].Target;
-            for (int n = 0; n < target - 1; n++)
+            int index = IndexOf(s, DailyQuestKind.MakePours);
+            int target = s.Quests[index].Target;
+            for (int n = 0; n < target; n++)
             {
                 rig.Service.RecordPour(rig.MaxLevel, 0);
             }
 
-            Assert.That(rig.Store.SaveCount, Is.EqualTo(before), "el avance sale con el guardado del nivel");
-            Assert.That(rig.Profile.DailyQuests!.Progress[IndexOf(s, DailyQuestKind.MakePours)], Is.EqualTo(target - 1), "pero ya está en el perfil");
-            rig.Service.RecordPour(rig.MaxLevel, 0);
+            Assert.That(rig.Store.SaveCount, Is.EqualTo(before), "ni al completar el encargo");
+            Assert.That(rig.Service.Saves, Is.EqualTo(0));
+            Assert.That(rig.Profile.DailyQuests!.Progress[index], Is.EqualTo(target), "pero ya está en el perfil");
+
+            rig.Store.Save(rig.Profile); // el guardado del nivel (PersistState) guarda el perfil entero
+            Profile back = ProfileJson.Deserialize(rig.Store.Json!);
+            Assert.That(back.DailyQuests!.Progress[index], Is.EqualTo(target), "y lleva el avance");
+        }
+
+        [Test]
+        public void OtherProgress_SavesWhenAQuestIsCompleted()
+        {
+            var rig = new Rig(Noon);
+            int before = rig.Store.SaveCount;
+            DailyQuestSnapshot s = rig.Service.Peek(rig.MaxLevel);
+            int index = IndexOf(s, DailyQuestKind.WinLevels);
+            rig.Service.Record(rig.MaxLevel, DailyQuestKind.WinLevels, s.Quests[index].Target - 1);
+            Assert.That(rig.Store.SaveCount, Is.EqualTo(before));
+            rig.Service.Record(rig.MaxLevel, DailyQuestKind.WinLevels, 1);
             Assert.That(rig.Store.SaveCount, Is.EqualTo(before + 1), "completar un encargo sí guarda");
             Assert.That(rig.Service.Saves, Is.EqualTo(1));
+            Assert.That(rig.Service.PendingSave, Is.False);
+        }
+
+        [Test]
+        public void OwnSaves_ThatFail_KeepTheChangeInMemory_AndNeverThrow()
+        {
+            var clock = new ManualClock(Noon, TimeSpan.FromHours(-5));
+            Profile profile = Wallet.NewProfile(clock);
+            profile.Progress.MaxLevel = 50;
+            var store = new ThrowingProfileStore();
+            var wallet = new Wallet(profile, store, clock);
+            var service = new DailyQuestService(profile, store, wallet, clock);
+            DailyQuestSnapshot s = service.Peek(50);
+            int index = IndexOf(s, DailyQuestKind.WinLevels);
+            int seeds = profile.Wallet.Seeds;
+            foreach (Exception error in new Exception[]
+            {
+                new System.IO.IOException("disco lleno (test)"), new UnauthorizedAccessException("sin permiso (test)"),
+                new InvalidOperationException("perfil más nuevo (test)"),
+            })
+            {
+                store.Error = error;
+                Assert.DoesNotThrow(() => service.Record(50, DailyQuestKind.WinLevels, 1));
+                Assert.That(service.PendingSave, Is.EqualTo(profile.DailyQuests!.Progress[index] >= s.Quests[index].Target));
+            }
+
+            Assert.That(profile.DailyQuests!.Progress[index], Is.EqualTo(3), "el avance sigue en memoria");
+            store.Error = new System.IO.IOException("disco lleno (test)");
+            int paid = 0;
+            Assert.DoesNotThrow(() => paid = service.TryClaimQuest(50, index));
+            Assert.That(paid, Is.EqualTo(DailyQuestRules.QuestRewardSeeds));
+            Assert.That(service.PendingSave, Is.True);
+            Assert.That(profile.Wallet.Seeds, Is.EqualTo(seeds + paid), "el cobro sigue en memoria");
+            Assert.That(service.Peek(50).IsClaimed(index), Is.True);
+
+            store.Error = null;
+            Assert.That(service.TryClaimQuest(50, index), Is.EqualTo(0), "ni dos veces");
+        }
+
+        private sealed class ThrowingProfileStore : IProfileStore
+        {
+            public Exception? Error { get; set; }
+
+            public ProfileLoadResult Load()
+            {
+                return new ProfileLoadResult(ProfileLoadStatus.NotFound, null);
+            }
+
+            public void Save(Profile profile)
+            {
+                if (Error != null)
+                {
+                    throw Error;
+                }
+            }
+
+            public void Delete()
+            {
+            }
         }
 
         [Test]

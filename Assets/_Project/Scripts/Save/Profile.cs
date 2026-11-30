@@ -699,6 +699,21 @@ namespace AF.Save
         /// los perfiles anteriores falta y vale -1: se toma el del momento de leerlo).
         /// </summary>
         public int StartLevel { get; set; } = -1;
+
+        /// <summary>Desde este nivel el encargo 2 puede ser el Reto del río (<c>AF.LiveOps.DailyQuestRules</c>).</summary>
+        public const int ChallengeTierLevel = 10;
+
+        /// <summary>Desde este nivel los objetivos de los encargos 0 y 1 suben (<c>AF.LiveOps.DailyQuestRules</c>).</summary>
+        public const int HighTierLevel = 40;
+
+        /// <summary>
+        /// Tramo de los encargos de un día empezado con <paramref name="startLevel"/>: 0 (menos de 10), 1 (10-39) o 2 (40 o más). El
+        /// mismo día y el mismo tramo dan los mismos encargos; lo usan las reglas y la fusión con la nube (<c>CloudMerge</c>).
+        /// </summary>
+        public static int QuestTier(int startLevel)
+        {
+            return startLevel >= HighTierLevel ? 2 : startLevel >= ChallengeTierLevel ? 1 : 0;
+        }
     }
 
     /// <summary>

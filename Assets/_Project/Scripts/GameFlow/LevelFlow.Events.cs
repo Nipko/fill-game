@@ -79,9 +79,10 @@ namespace AF.GameFlow
         /// <summary>
         /// El intento en curso no ha usado comodines (Encargos de TiTino, T9 [P]): ni Marea, ni cuias añadidas, ni Morpho, Pororoca o
         /// Luciérnaga cobrados. Se cuenta desde el final de Llenar y teñir; un nivel reabierto tras cerrar la app empieza limpio
-        /// salvo por las cuias añadidas, que sí se guardan.
+        /// salvo por las cuias añadidas, que sí se guardan. La Cuia extra que pagó el regalo de Capi del nivel 8 no cuenta
+        /// (<see cref="LevelAttempt.GiftedExtraCuias"/>; tras reabrir la app, sí).
         /// </summary>
-        public bool AttemptIsClean => _eventsUndoUsed == 0 && _eventsBoostersPaid == 0 && _attempt.Added.Count == 0;
+        public bool AttemptIsClean => _eventsUndoUsed == 0 && _eventsBoostersPaid == 0 && _attempt.Added.Count - _attempt.GiftedExtraCuias == 0;
 
         // ResolveWin, después de la Crecida (el x2 del río ya está en la Cosecha).
         private void PublishLevelWon()
