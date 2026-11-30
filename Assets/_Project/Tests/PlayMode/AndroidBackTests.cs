@@ -228,6 +228,56 @@ namespace AF.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator PhaseCPanels_BackClosesTheTopOne_AndLeavesWhatIsBelow()
+        {
+            GameBootstrap.DailyPoolDisabledOverride = true;
+            try
+            {
+                yield return PlayModeHelpers.LoadApp(new MemoryProfileStore(SettingsScreenTests.ProfileAt(26)));
+                GameBootstrap boot = GameBootstrap.Current!;
+                Assert.That(boot.App!.Screen, Is.EqualTo(AppScreen.Lobby));
+                Assert.That(boot.QuestsPanel, Is.Not.Null);
+                Assert.That(boot.CraftsPanel, Is.Not.Null);
+                Assert.That(boot.ExpeditionPanel, Is.Not.Null);
+
+                // Artesanías encima del Mercado: Atrás cierra Artesanías y el Mercado sigue abierto.
+                boot.TickMarket(16f);
+                Assert.That(boot.OpenMarket(MarketTab.Seeds), Is.True);
+                boot.OpenCrafts();
+                Assert.That(boot.CraftsPanel!.Visible, Is.True);
+                Assert.That(boot.PressAndroidBack(), Is.True);
+                Assert.That(boot.LastBackScreen, Is.EqualTo("crafts"));
+                Assert.That(boot.LastBackAction, Is.EqualTo("close"));
+                Assert.That(boot.CraftsPanel.Visible, Is.False);
+                Assert.That(boot.Market!.Visible, Is.True, "el Mercado de debajo no se cierra");
+                Assert.That(boot.PressAndroidBack(), Is.True);
+                Assert.That(boot.LastBackScreen, Is.EqualTo("market"));
+                Assert.That(boot.Market.Visible, Is.False);
+
+                // Encargos y el Cuaderno a la vez: primero el de arriba (el Cuaderno), luego los Encargos; nunca la app al fondo.
+                boot.OpenQuests();
+                boot.OpenExpedition();
+                Assert.That(boot.PressAndroidBack(), Is.True);
+                Assert.That(boot.LastBackScreen, Is.EqualTo("expedition"));
+                Assert.That(boot.ExpeditionPanel!.Visible, Is.False);
+                Assert.That(boot.QuestsPanel!.Visible, Is.True);
+                Assert.That(boot.PressAndroidBack(), Is.True);
+                Assert.That(boot.LastBackScreen, Is.EqualTo("quests"));
+                Assert.That(boot.LastBackAction, Is.EqualTo("close"));
+                Assert.That(boot.QuestsPanel.Visible, Is.False);
+                Assert.That(_task.Calls, Is.EqualTo(0), "cerrar un panel no manda la app al fondo");
+
+                Assert.That(boot.PressAndroidBack(), Is.True);
+                Assert.That(boot.LastBackAction, Is.EqualTo("background"), "sin nada encima, el inicio va al fondo");
+                Assert.That(_task.Calls, Is.EqualTo(1));
+            }
+            finally
+            {
+                GameBootstrap.ResetDailyOverrides();
+            }
+        }
+
+        [UnityTest]
         public IEnumerator RestartConfirm_OpenedFromThePause_BackReturnsToThePause()
         {
             yield return Level31();

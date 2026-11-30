@@ -19,11 +19,10 @@ namespace AF.UI
             public const string CraftLidCarved = "craft_lid_carved_wood";
             // Sin uso desde el 2026-11-29 (los marcos salieron de Artesanías y el podio de la Liga no se paga): sus filas
             // siguen en strings.csv, que es de otro carril; se quitan juntas al integrar.
-            public const string CraftFrameGold = "craft_frame_gold_river";
-            public const string CraftFrameEmerald = "craft_frame_emerald_canopy";
             public const string ExpeditionButton = "expedition_button";
+            public const string ExpeditionTitle = "expedition_title";
+            public const string ExpeditionFauna = "expedition_fauna";
 
-            public const string LeagueFlotillaPodium = "league_flotilla_podium";
 
             public const string QuestButton = "quest_button";
             public const string QuestTitle = "quest_title";
@@ -41,8 +40,8 @@ namespace AF.UI
             Keys.CraftButton, Keys.CraftTitle,
             Keys.CraftCanoeFirefly, Keys.CraftCanoeBasket, Keys.CraftCanoeCanopy,
             Keys.CraftLidVitoria, Keys.CraftLidMarajoara, Keys.CraftLidCarved,
-            Keys.CraftFrameGold, Keys.CraftFrameEmerald, Keys.ExpeditionButton,
-            Keys.LeagueFlotillaPodium,
+            Keys.ExpeditionButton,
+            Keys.ExpeditionTitle, Keys.ExpeditionFauna,
             Keys.QuestButton, Keys.QuestTitle, Keys.QuestBagReady,
             Keys.QuestSealCuias, Keys.QuestWinLevels, Keys.QuestPlayDaily,
             Keys.QuestMakePours, Keys.QuestCleanWin, Keys.QuestProgress,
@@ -51,6 +50,12 @@ namespace AF.UI
         public static string CraftButton => Loc.T(Keys.CraftButton);
         public static string CraftTitle => Loc.T(Keys.CraftTitle);
         public static string ExpeditionButton => Loc.T(Keys.ExpeditionButton);
+
+        /// <summary>Cabecera del Cuaderno de Expedición (T11).</summary>
+        public static string ExpeditionTitle => Loc.T(Keys.ExpeditionTitle);
+
+        /// <summary>Rótulo de la fila de la fauna avistada en el Cuaderno de Expedición (T11).</summary>
+        public static string ExpeditionFauna => Loc.T(Keys.ExpeditionFauna);
         public static string QuestButton => Loc.T(Keys.QuestButton);
         public static string QuestTitle => Loc.T(Keys.QuestTitle);
         public static string QuestBagReady => Loc.T(Keys.QuestBagReady);

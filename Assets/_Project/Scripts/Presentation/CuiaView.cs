@@ -154,8 +154,6 @@ namespace AF.Presentation
         private float _sealElapsed = -1f;
         private bool _sealDropsDone;
         private int _sealComboStep;
-        private float _blockerPulseMs = -1f;
-        private const float BlockerPulseDurationMs = 240f;
 
         /// <summary>
         /// ID de la tapa de sellado equipada desde «Artesanías» (T11; null = tapa estándar de la skin).
@@ -751,21 +749,6 @@ namespace AF.Presentation
         }
 
         /// <summary>
-        /// Micro-pulso educativo sobre el overlay de una mecánica bloqueada tras dos rechazos seguidos (T3, fiel a D-002: sin
-        /// texto ni resaltado de destinos). Devuelve true si la cuia tenía mecánica activa.
-        /// </summary>
-        public bool PulseBlocker()
-        {
-            if (_shownCuia.Mechanic == MechanicType.None)
-            {
-                return false;
-            }
-
-            _blockerPulseMs = 0f;
-            return true;
-        }
-
-        /// <summary>
         /// Elevación de la selección (02 §4.1); se aplica cuando ningún trabajo controla el cuerpo. Mientras está elevada, sus
         /// dosis visibles muestran el icono de su fruta en cualquier nivel (07 §3, regla 2: «al seleccionar una cuia, cada dosis
         /// muestra su icono de fruta durante la elevación aunque el toggle esté apagado»; T-E.5), y al bajarla se apaga si el
@@ -1191,21 +1174,6 @@ namespace AF.Presentation
             else
             {
                 HopOffset(dtMs);
-            }
-
-            if (_blockerPulseMs >= 0f)
-            {
-                _blockerPulseMs += dtMs;
-                float s = _blockerPulseMs < BlockerPulseDurationMs
-                    ? 1f + (0.14f * Mathf.Sin((_blockerPulseMs / BlockerPulseDurationMs) * Mathf.PI))
-                    : 1f;
-                if (_blockerPulseMs >= BlockerPulseDurationMs)
-                {
-                    _blockerPulseMs = -1f;
-                }
-
-                _host.BodyFront.localScale = new Vector3(s, s, 1f);
-                _host.SlotFront.localScale = new Vector3(s, s, 1f);
             }
 
             _liquid.TickRipple(dtMs);

@@ -2,10 +2,11 @@ import { Match } from 'aws-cdk-lib/assertions';
 import type { Template } from 'aws-cdk-lib/assertions';
 import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { WEB_SITE_DIR } from '../../lib/paths.ts';
+import { INFRA_ROOT, WEB_SITE_DIR } from '../../lib/paths.ts';
 import { deployableSiteDir } from '../../lib/web-site.ts';
-import { WEB_CSP, webRuntimeConfig } from '../../lib/web-stack.ts';
+import { indexRewriteCode, SHARE_REDIRECT_IOS, WEB_CSP, webRuntimeConfig } from '../../lib/web-stack.ts';
 import {
   build,
   DEV,
@@ -298,5 +299,77 @@ describe('prod solo web (D-044)', () => {
     expect(Object.keys(dev.stacks).sort()).toEqual(['global', 'web']);
     expect(distConfig(dev.t.web).CacheBehaviors).toBeUndefined();
     expect(deployableSiteDir(dev.config)).toBe(WEB_SITE_DIR);
+  });
+});
+
+// D-070: /r, el enlace de «Compartir» del Reto del río. El paquete sale de la configuración de CDK (regla 6 de CLAUDE.md).
+type CfEvent = { request: { uri: string; headers: Record<string, { value: string }> } };
+type CfResult = { statusCode?: number; headers?: Record<string, { value: string }>; uri?: string };
+
+function cfHandler(code: string): (event: CfEvent) => CfResult {
+  // El mismo código que sube la pila, en un contexto aislado (sin eval en el de los tests).
+  return runInNewContext(`${code}\nhandler;`) as (event: CfEvent) => CfResult;
+}
+
+function shareRedirect(code: string, userAgent?: string): CfResult {
+  const headers: Record<string, { value: string }> = userAgent === undefined ? {} : { 'user-agent': { value: userAgent } };
+  return cfHandler(code)({ request: { uri: '/r', headers } });
+}
+
+const ANDROID_UA = 'Mozilla/5.0 (Linux; Android 16; SM-S938B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36';
+const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+const IPAD_UA = 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+
+describe('redirección /r del Reto del río (D-070)', () => {
+  it('dev: a la ficha de Play del paquete provisional, con el UTM', () => {
+    const { config, t } = build(DEV);
+    const code = indexRewriteCode(config);
+    const r = shareRedirect(code, ANDROID_UA);
+    expect(r.statusCode).toBe(302);
+    expect(r.headers!.location.value).toBe(
+      'https://play.google.com/store/apps/details?id=com.amazonfill.dev&referrer=utm_source%3Dshare%26utm_medium%3Dreto%26utm_campaign%3Ddaily',
+    );
+    expect(r.headers!.vary.value).toBe('User-Agent');
+    expect(r.headers!['cache-control'].value).toMatch(/^private/);
+    expect(shareRedirect(code).headers!.location.value, 'sin agente de usuario, como Android').toContain('id=com.amazonfill.dev');
+    // La plantilla lleva ese mismo código.
+    const fns = resourcesOfType(t.web.toJSON(), 'AWS::CloudFront::Function');
+    expect(fns).toHaveLength(1);
+    expect(fns[0][1].FunctionCode).toBe(code);
+  });
+
+  it('prod: el paquete solo por contexto (-c packageName); sin él, a la portada', () => {
+    const withPkg = build({ ...PROD, packageName: 'com.example.game' });
+    expect(shareRedirect(indexRewriteCode(withPkg.config), ANDROID_UA).headers!.location.value).toContain(
+      'play.google.com/store/apps/details?id=com.example.game&referrer=',
+    );
+    const noPkg = build(PROD);
+    expect(noPkg.config.packageName).toBeUndefined();
+    const code = indexRewriteCode(noPkg.config);
+    expect(shareRedirect(code, ANDROID_UA).headers!.location.value).toBe('/');
+    expect(code).not.toMatch(/play\.google\.com/);
+  });
+
+  it('iPhone e iPad nunca van a Play: a la portada mientras no haya ficha del App Store', () => {
+    const code = indexRewriteCode(build({ ...PROD, packageName: 'com.example.game' }).config);
+    for (const ua of [IPHONE_UA, IPAD_UA]) {
+      const r = shareRedirect(code, ua);
+      expect(r.statusCode, ua).toBe(302);
+      expect(r.headers!.location.value, ua).toBe(SHARE_REDIRECT_IOS);
+      expect(r.headers!.location.value, ua).not.toMatch(/play\.google/);
+    }
+  });
+
+  it('el resto de rutas sigue reescribiéndose a index.html', () => {
+    const handler = cfHandler(indexRewriteCode(build(DEV).config));
+    expect(handler({ request: { uri: '/es/', headers: {} } }).uri).toBe('/es/index.html');
+    expect(handler({ request: { uri: '/es/privacidad', headers: {} } }).uri).toBe('/es/privacidad/index.html');
+    expect(handler({ request: { uri: '/app.css', headers: {} } }).uri).toBe('/app.css');
+    expect(handler({ request: { uri: '/rio', headers: {} } }).uri).toBe('/rio/index.html');
+  });
+
+  it('el código de la pila no escribe el paquete de la marca', () => {
+    const src = readFileSync(path.join(INFRA_ROOT, 'lib', 'web-stack.ts'), 'utf8');
+    expect(src.toLowerCase()).not.toMatch(/tintal|parallext/);
   });
 });

@@ -11,9 +11,6 @@ namespace AF.LiveOps
     /// </summary>
     public static class DailyShareFormatter
     {
-        /// <summary>Enlace corto que redirige a la ficha de tienda con UTM (D-070, P4).</summary>
-        public const string ShareUrl = "tintalu.com/r";
-
         /// <summary>Olas de la banda del Reto (1..3: 🌊, 🌊🌊, 🌊🌊🌊).</summary>
         public static string WavesForBand(int band)
         {
@@ -106,8 +103,11 @@ namespace AF.LiveOps
 
         /// <summary>
         /// Compone el mensaje completo de 4 líneas (o 3 si no hay paleta): cabecera, cuadrados de color, estadísticas y enlace.
+        /// <paramref name="shareUrl"/> es el enlace corto que la web redirige a la tienda con UTM (D-070, P4); lo da la clave de
+        /// Remote Config <c>ui_share_daily_url</c> (08 §9), nunca el código (los identificadores no llevan la marca). Vacío o
+        /// null: sin la línea del enlace.
         /// </summary>
-        public static string Format(string headerLine, IReadOnlyList<int>? tintIds, string statsLine)
+        public static string Format(string headerLine, IReadOnlyList<int>? tintIds, string statsLine, string? shareUrl)
         {
             if (headerLine == null)
             {
@@ -129,10 +129,20 @@ namespace AF.LiveOps
 
             if (statsLine.Length > 0)
             {
-                sb.Append(statsLine).Append('\n');
+                sb.Append(statsLine);
             }
 
-            sb.Append(ShareUrl);
+            string url = shareUrl == null ? string.Empty : shareUrl.Trim();
+            if (url.Length > 0)
+            {
+                if (statsLine.Length > 0)
+                {
+                    sb.Append('\n');
+                }
+
+                sb.Append(url);
+            }
+
             return sb.ToString();
         }
     }

@@ -138,9 +138,9 @@ namespace AF.LiveOps.Tests
             var copiedRecord = new HashSet<string>
             {
                 "LastDate", "Result", "StreakDays", "LastClaimedDate", "PendingClaims", "OfflineClaims", "StampsMonth", "StampDays",
-                "InProgress",
+                "InProgress", "LastShare",
             };
-            var copiedPlay = new HashSet<string> { "DateKey", "Band", "BoardId", "State" };
+            var copiedPlay = new HashSet<string> { "DateKey", "Band", "BoardId", "State", "Aids" };
             var copiedState = new HashSet<string>
             {
                 "Level", "Seed", "Variant", "FailsLevel", "Pours", "ExtraCuias", "RescuesLevel", "UndoFree", "RevealedCuias", "History",

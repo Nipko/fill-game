@@ -116,8 +116,7 @@ namespace AF.UI
         private double _playMs;
         private string? _levelStartBoard;
         private int _levelStartBand;
-        private int _pours;
-        private int _aids;
+        private string? _wonDay;
         private readonly System.Collections.Generic.List<int> _boardTints = new System.Collections.Generic.List<int>(16);
         private bool _won;
         private bool _calendarFromCard;
@@ -158,14 +157,22 @@ namespace AF.UI
         /// <summary>Clave de Remote Config <c>ui_share_daily_enabled</c> (D-070; default true).</summary>
         public bool ShareEnabled { get; set; } = true;
 
-        /// <summary>Callback al tocar «Compartir» (analítica <c>af_share</c>: date, band, pours, aids).</summary>
+        /// <summary>
+        /// Enlace corto de la última línea del texto compartido: la clave de Remote Config <c>ui_share_daily_url</c> (08 §9; D-070),
+        /// que fija <c>GameBootstrap</c>. Vacío: sin la línea del enlace (el código nunca escribe la marca).
+        /// </summary>
+        public string ShareUrl { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Tras abrir la hoja de compartir (analítica <c>af_share</c>: date, band, pours, aids); no se llama si la hoja no se abrió.
+        /// </summary>
         public Action<string, int, int, int>? Shared { get; set; }
 
-        /// <summary>Vertidos contados en la partida actual del Reto (D-070).</summary>
-        public int PoursCount => _pours;
-
-        /// <summary>Ayudas (comodines) usadas en la partida actual del Reto (D-070).</summary>
-        public int AidsCount => _aids;
+        /// <summary>
+        /// Lo que compartiría «Compartir» ahora (D-070): tras ganar, el resultado guardado de ese Reto; desde la tarjeta, el de
+        /// hoy. Null si no hay ninguno guardado (por ejemplo, un día ganado antes de que existiera el bloque <c>share</c>).
+        /// </summary>
+        public DailyShareSummary? ShareSummary => _service.ShareFor(_won && !_calendarFromCard && _wonDay != null ? _wonDay : _context.Clock.LocalDateKey());
 
         /// <summary>Almacén de la partida abierta (R-Q4), o null.</summary>
         public DailyLevelStateStore? StateStore => _stateStore;
@@ -270,8 +277,7 @@ namespace AF.UI
             _won = false;
             _msCarry = 0f;
             _playMs = 0d;
-            _pours = 0;
-            _aids = 0;
+            _wonDay = null;
             CaptureBoardTints(board);
             LastClaim = null;
             LastClaimOutcome = null;
@@ -320,9 +326,8 @@ namespace AF.UI
             _calendarFromCard = true;
             DateTime today = _context.Clock.LocalDate();
             DailyChallengeRecord rec = _context.DailyStore.Load();
-            bool stampedToday = string.Equals(rec.StampsMonth, today.ToString("yyyy'-'MM", System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
-                && rec.StampDays.Contains(today.Day);
-            _calendar.Show(today, rec, null, false, 0, ShareEnabled && stampedToday);
+            bool stampedToday = rec.IsStamped(ClockExtensions.FormatDateKey(today));
+            _calendar.Show(today, rec, null, false, 0, ShareEnabled && stampedToday && ShareSummary != null);
             return true;
         }
 
@@ -502,26 +507,20 @@ namespace AF.UI
         /// <inheritdoc />
         public void OnTap(TapResult result)
         {
-            if (result.Kind == TapKind.Poured)
-            {
-                _pours++;
-            }
-
             RequireView().OnTap(result);
         }
 
         /// <inheritdoc />
         public void OnUndo(Pour undone, bool fromStuckModal)
         {
-            _aids++;
+            _service.CountAid(); // D-070: la Marea es una ayuda; se guarda con la partida
             RequireView().OnUndo(undone, fromStuckModal);
         }
 
         /// <inheritdoc />
         public void OnRestart(bool fromStuckModal)
         {
-            _pours = 0;
-            _aids = 0;
+            _service.ResetAids(); // D-070: el intento nuevo empieza sin ayudas
             RequireView().OnRestart(fromStuckModal);
         }
 
@@ -551,7 +550,7 @@ namespace AF.UI
             LevelFlow? flow = _flow;
             GameBootstrap.Current?.RecordQuestProgress(DailyQuestKind.PlayDailyChallenge);
             int shuffleUnlock = flow != null && flow.LevelNumber < flow.Boosters.ShuffleUnlockLevel ? flow.Boosters.ShuffleUnlockLevel : 0;
-            _calendar.Show(_context.Clock.LocalDate(), _context.DailyStore.Load(), LastClaim, DoubleHarvestOffered, shuffleUnlock, ShareEnabled);
+            _calendar.Show(_context.Clock.LocalDate(), _context.DailyStore.Load(), LastClaim, DoubleHarvestOffered, shuffleUnlock, ShareEnabled && ShareSummary != null);
         }
 
         /// <summary>Abre la hoja nativa de compartir con el resumen del Reto del río (D-070).</summary>
@@ -562,14 +561,22 @@ namespace AF.UI
                 return false;
             }
 
-            DateTime date = _context.Clock.LocalDate();
-            DailyChallengeRecord rec = _context.DailyStore.Load();
-            int band = _levelStartBand > 0 ? _levelStartBand : _service.TodaySlot(_context.CampaignProgress.MaxLevel).Band;
-            string header = DailyText.ShareHeader(date, band);
-            string stats = DailyText.ShareStats(_pours, _aids, rec.StreakDays);
-            string message = DailyShareFormatter.Format(header, _boardTints, stats);
+            // Lo guardado al ganar (registro del Reto, bloque share): igual al reabrir el día sellado o tras reanudar la app.
+            DailyShareSummary? share = ShareSummary;
+            if (share == null || !DailyChallengeRules.TryParseDateKey(share.DateKey, out DateTime date))
+            {
+                return false;
+            }
+
+            string header = DailyText.ShareHeader(date, share.Band);
+            string stats = DailyText.ShareStats(share.Pours, share.Aids, share.StreakDays);
+            string message = DailyShareFormatter.Format(header, share.Tints, stats, ShareUrl);
             bool sent = ShareSheet.ShareText(message, DailyText.ShareChooserTitle);
-            Shared?.Invoke(ClockExtensions.FormatDateKey(date), band, _pours, _aids);
+            if (sent)
+            {
+                Shared?.Invoke(share.DateKey, share.Band, share.Pours, share.Aids); // af_share solo si la hoja se abrió
+            }
+
             return sent;
         }
 
@@ -600,7 +607,7 @@ namespace AF.UI
         /// <inheritdoc />
         public void OnCuiaAdded(int index, AddedCuiaKind kind)
         {
-            _aids++;
+            _service.CountAid(); // D-070: Cuia extra o de rescate
             RequireView().OnCuiaAdded(index, kind);
         }
 
@@ -658,7 +665,7 @@ namespace AF.UI
         {
             if (result.HasMove)
             {
-                _aids++;
+                _service.CountAid(); // D-070: la pista que enseña un vertido
             }
 
             RequireView().OnHint(in result);
@@ -691,7 +698,7 @@ namespace AF.UI
         /// <inheritdoc />
         public void OnRevealed(int cuia, int layerMask)
         {
-            _aids++;
+            _service.CountAid(); // D-070: Ojo de la boa
             RequireView().OnRevealed(cuia, layerMask);
         }
 
@@ -716,7 +723,8 @@ namespace AF.UI
                     try
                     {
                         string? day = _service.InProgressDateKey; // D-046: la fecha de inicio de la partida (R-Q3), antes de cerrarla
-                        LastClaimOutcome = _service.ClaimWin();
+                        _wonDay = day;
+                        LastClaimOutcome = _service.ClaimWin(result.Pours, _boardTints); // D-070: guarda también lo que se comparte
                         if (day != null)
                         {
                             DayWon?.Invoke(day);

@@ -77,7 +77,7 @@ namespace AF.Save
         /// <summary><c>level_state</c>: nivel en curso (02 R8 y §14; 04 §10.1), o null si no hay ninguno.</summary>
         public LevelStateData? LevelState { get; set; }
 
-            /// <summary><c>entitlements</c>: derechos comprados.</summary>
+        /// <summary><c>entitlements</c>: derechos comprados.</summary>
         public EntitlementsData Entitlements { get; } = new EntitlementsData();
 
         /// <summary><c>settings</c>: los ajustes del jugador que ya existen en el juego (08 §4.3).</summary>
@@ -1227,6 +1227,12 @@ namespace AF.Save
 
         /// <summary><c>in_progress</c> [P]: partida del Reto en curso, o null.</summary>
         public DailyInProgressData? InProgress { get; set; }
+
+        /// <summary>
+        /// <c>share</c> [P] (D-070): lo que comparte «Compartir» del último Reto ganado, o null (entonces la clave no se escribe).
+        /// Solo datos de la partida: nada personal. Tolerante al leer: un valor que no vale se descarta sin corrupción.
+        /// </summary>
+        public DailyShareData? Share { get; set; }
     }
 
     /// <summary>Elemento de <c>daily_challenge.pending</c> y <c>offline_claims</c>: <c>{date, streak}</c>.</summary>
@@ -1253,6 +1259,34 @@ namespace AF.Save
 
         /// <summary><c>level_state</c>: estado de la partida, con el formato de 04 §10.1.</summary>
         public LevelStateData LevelState { get; set; } = new LevelStateData();
+
+        /// <summary>
+        /// <c>aids</c> [P] (D-070): ayudas usadas en el intento en curso, para compartirlas tras reanudar. Con 0 no se escribe;
+        /// tolerante al leer.
+        /// </summary>
+        public int Aids { get; set; }
+    }
+
+    /// <summary><c>daily_challenge.share</c> [P] (D-070): <c>{date, band, pours, aids, streak, tints}</c> del último Reto ganado.</summary>
+    public sealed class DailyShareData
+    {
+        /// <summary><c>date</c>: fecha del Reto ganado (<c>yyyy-MM-dd</c>, la de inicio de la partida, R-Q3).</summary>
+        public string Date { get; set; } = "";
+
+        /// <summary><c>band</c>: banda 1-3 del tablero.</summary>
+        public int Band { get; set; }
+
+        /// <summary><c>pours</c>: vertidos de la partida ganada.</summary>
+        public int Pours { get; set; }
+
+        /// <summary><c>aids</c>: ayudas (comodines) usadas en el intento ganado.</summary>
+        public int Aids { get; set; }
+
+        /// <summary><c>streak</c>: <c>streak_days</c> tras el cobro de esa victoria.</summary>
+        public int Streak { get; set; }
+
+        /// <summary><c>tints</c>: tintes distintos del tablero, en orden de aparición (la fila de colores).</summary>
+        public List<int> Tints { get; } = new List<int>();
     }
 
     /// <summary>

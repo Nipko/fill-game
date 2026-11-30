@@ -235,10 +235,12 @@ namespace AF.LiveOps.Tests
         [Test]
         public void Mapping_CoversEveryProperty()
         {
-            AssertCovers(typeof(DailyChallengeData), "LastDate", "Result", "StreakDays", "LastClaimedDate", "Pending", "OfflineClaims", "StampsMonth", "StampDays", "InProgress");
+            AssertCovers(typeof(DailyChallengeData), "LastDate", "Result", "StreakDays", "LastClaimedDate", "Pending", "OfflineClaims", "StampsMonth", "StampDays", "InProgress", "Share");
             AssertCovers(typeof(DailyClaimData), "Date", "Streak");
-            AssertCovers(typeof(DailyInProgressData), "Date", "Band", "Id", "LevelState");
-            AssertCovers(typeof(DailyChallengeRecord), "LastDate", "Result", "StreakDays", "LastClaimedDate", "PendingClaims", "OfflineClaims", "StampsMonth", "StampDays", "InProgress");
+            AssertCovers(typeof(DailyInProgressData), "Date", "Band", "Id", "LevelState", "Aids");
+            AssertCovers(typeof(DailyShareData), "Date", "Band", "Pours", "Aids", "Streak", "Tints");
+            AssertCovers(typeof(DailyShareSummary), "DateKey", "Band", "Pours", "Aids", "StreakDays", "Tints");
+            AssertCovers(typeof(DailyChallengeRecord), "LastDate", "Result", "StreakDays", "LastClaimedDate", "PendingClaims", "OfflineClaims", "StampsMonth", "StampDays", "InProgress", "LastShare");
 
             DailyChallengeRecord back = ProfileDailyChallengeStore.FromData(ProfileDailyChallengeStore.ToData(FullRecord()));
             AssertFull(back);

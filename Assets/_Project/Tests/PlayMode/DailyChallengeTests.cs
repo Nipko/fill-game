@@ -467,6 +467,73 @@ namespace AF.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Share_AfterResumingAndFromTheCard_SharesTheSavedWin_D070()
+        {
+            // Una ayuda (Marea) y se cierra la app a mitad: al reanudar, las ayudas no se pierden.
+            yield return Boot();
+            GameBootstrap boot = GameBootstrap.Current!;
+            Assert.That(boot.PressDailyCard(), Is.True);
+            DailyChallengeScreen daily = boot.DailyScreen!;
+            ToPlaying(boot, daily);
+            PourFirstMove(boot, daily);
+            Assert.That(daily.Actions.PressUndo(), Is.True, "Marea");
+            Step(boot, 1000);
+            Assert.That(_store.Persisted.InProgress!.Aids, Is.EqualTo(1), "la ayuda se guarda con la partida");
+
+            _store.Reopen();
+            yield return Boot();
+            boot = GameBootstrap.Current!;
+            Assert.That(boot.PressDailyCard(), Is.True);
+            daily = boot.DailyScreen!;
+            Assert.That(daily.Resumed, Is.True);
+            Win(boot, daily);
+            int pours = daily.Flow!.Session.AppliedPours;
+            Assert.That(pours, Is.GreaterThan(0));
+            StepUntil(boot, () => daily.Calendar.Visible, 20000, "calendario de sellos");
+
+            DailyShareSummary share = daily.ShareSummary!;
+            Assert.That(share, Is.Not.Null, "se guardó al ganar");
+            Assert.That(share.DateKey, Is.EqualTo("2026-10-19"));
+            Assert.That(share.Pours, Is.EqualTo(pours), "los vertidos de la partida, no los de la sesión");
+            Assert.That(share.Aids, Is.EqualTo(1), "la Marea de antes de reanudar");
+            Assert.That(share.StreakDays, Is.EqualTo(1));
+            Assert.That(share.Tints, Is.Not.Empty, "la fila de colores");
+            Assert.That(_store.Persisted.LastShare, Is.Not.Null, "en el registro guardado");
+
+            var sheet = new FakeShareSheet();
+            int shared = 0;
+            daily.ShareSheet = sheet;
+            daily.ShareUrl = "example.org/r";
+            daily.Shared = (date, band, p, a) => shared++;
+            Assert.That(daily.Calendar.ShareShown, Is.True);
+            Assert.That(daily.PressShare(), Is.True);
+            string expected = DailyShareFormatter.Format(
+                DailyText.ShareHeader(new DateTime(2026, 10, 19), share.Band), share.Tints, DailyText.ShareStats(pours, 1, 1), "example.org/r");
+            Assert.That(sheet.LastText, Is.EqualTo(expected));
+            Assert.That(sheet.LastText!.Split('\n').Length, Is.EqualTo(4), "cabecera, colores, estadísticas y enlace");
+            Assert.That(shared, Is.EqualTo(1), "af_share");
+
+            sheet.Result = false;
+            Assert.That(daily.PressShare(), Is.False);
+            Assert.That(shared, Is.EqualTo(1), "sin hoja abierta no hay af_share");
+
+            // Se vuelve a abrir la app y el día sellado desde la tarjeta: el mismo texto, no «0 vertidos · sin ayudas».
+            daily.Calendar.HomeButton.onClick.Invoke();
+            Step(boot, Frame);
+            _store.Reopen();
+            yield return Boot();
+            boot = GameBootstrap.Current!;
+            Assert.That(boot.PressDailyCard(), Is.True, "tarjeta sellada: el calendario");
+            daily = boot.DailyScreen!;
+            var sheet2 = new FakeShareSheet();
+            daily.ShareSheet = sheet2;
+            daily.ShareUrl = "example.org/r";
+            Assert.That(daily.Calendar.ShareShown, Is.True);
+            Assert.That(daily.PressShare(), Is.True);
+            Assert.That(sheet2.LastText, Is.EqualTo(expected));
+        }
+
+        [UnityTest]
         public IEnumerator OtherDay_TheSavedGameIsDiscarded_RQ4()
         {
             yield return Boot();

@@ -348,6 +348,75 @@ namespace AF.LiveOps
             return outcome;
         }
 
+        /// <summary>
+        /// Victoria con lo que compartirá «Compartir» (D-070): <see cref="ClaimWin()"/> y, después, el bloque
+        /// <see cref="DailyChallengeRecord.LastShare"/> con la fecha y la banda de la partida, <paramref name="pours"/>, las ayudas
+        /// del intento (<see cref="DailyPlayInProgress.Aids"/>), la racha tras el cobro y <paramref name="tints"/> (los tintes del
+        /// tablero, en orden). Se guarda en el registro para que el texto sea el mismo al reabrir el día sellado o tras reanudar.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">No hay partida en curso.</exception>
+        public ClaimOutcome ClaimWin(int pours, System.Collections.Generic.IReadOnlyList<int>? tints)
+        {
+            DailyPlayInProgress play = _store.Load().InProgress ?? throw new InvalidOperationException("No hay partida del Reto en curso.");
+            var share = new DailyShareSummary { DateKey = play.DateKey, Band = play.Band, Pours = Math.Max(0, pours), Aids = play.Aids };
+            if (tints != null)
+            {
+                for (int i = 0; i < tints.Count; i++)
+                {
+                    if (tints[i] > 0 && !share.Tints.Contains(tints[i]))
+                    {
+                        share.Tints.Add(tints[i]);
+                    }
+                }
+            }
+
+            ClaimOutcome outcome = ClaimWin();
+            DailyChallengeRecord record = _store.Load();
+            share.StreakDays = record.StreakDays;
+            record.LastShare = share;
+            _store.Save(record);
+            return outcome;
+        }
+
+        /// <summary>
+        /// Resultado para compartir del día <paramref name="dateKey"/> (<c>yyyy-MM-dd</c>): el guardado al ganarlo, o null si el
+        /// último Reto ganado es de otro día o aún no hay ninguno (D-070).
+        /// </summary>
+        public DailyShareSummary? ShareFor(string? dateKey)
+        {
+            DailyShareSummary? share = _store.Load().LastShare;
+            return share != null && dateKey != null && string.Equals(share.DateKey, dateKey, StringComparison.Ordinal) ? share : null;
+        }
+
+        /// <summary>
+        /// Una ayuda (comodín) más en el intento en curso (D-070: «Compartir» dice cuántas). Se guarda ya, para que reanudar no la
+        /// pierda. Sin partida en curso no hace nada.
+        /// </summary>
+        public void CountAid()
+        {
+            DailyChallengeRecord record = _store.Load();
+            if (record.InProgress == null)
+            {
+                return;
+            }
+
+            record.InProgress.Aids++;
+            _store.Save(record);
+        }
+
+        /// <summary>Reintento (Reiniciar o el pie de Aguas estancadas): las ayudas del intento nuevo empiezan en 0 (D-070).</summary>
+        public void ResetAids()
+        {
+            DailyChallengeRecord record = _store.Load();
+            if (record.InProgress == null || record.InProgress.Aids == 0)
+            {
+                return;
+            }
+
+            record.InProgress.Aids = 0;
+            _store.Save(record);
+        }
+
         private static bool WonThatDay(DailyChallengeRecord record, string dateKey)
         {
             return string.Equals(record.LastClaimedDate, dateKey, StringComparison.Ordinal)

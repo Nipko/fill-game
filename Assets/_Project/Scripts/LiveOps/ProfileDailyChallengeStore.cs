@@ -95,7 +95,22 @@ namespace AF.LiveOps
                     Band = data.InProgress.Band,
                     BoardId = data.InProgress.Id,
                     State = DailyPlayInProgress.CopyState(data.InProgress.LevelState),
+                    Aids = data.InProgress.Aids,
                 };
+            }
+
+            if (data.Share != null)
+            {
+                var share = new DailyShareSummary
+                {
+                    DateKey = data.Share.Date,
+                    Band = data.Share.Band,
+                    Pours = data.Share.Pours,
+                    Aids = data.Share.Aids,
+                    StreakDays = data.Share.Streak,
+                };
+                share.Tints.AddRange(data.Share.Tints);
+                record.LastShare = share;
             }
 
             return record;
@@ -136,7 +151,22 @@ namespace AF.LiveOps
                     Band = record.InProgress.Band,
                     Id = record.InProgress.BoardId,
                     LevelState = DailyPlayInProgress.CopyState(record.InProgress.State),
+                    Aids = record.InProgress.Aids,
                 };
+            }
+
+            if (record.LastShare != null)
+            {
+                var share = new DailyShareData
+                {
+                    Date = record.LastShare.DateKey,
+                    Band = record.LastShare.Band,
+                    Pours = record.LastShare.Pours,
+                    Aids = record.LastShare.Aids,
+                    Streak = record.LastShare.StreakDays,
+                };
+                share.Tints.AddRange(record.LastShare.Tints);
+                data.Share = share;
             }
 
             return data;

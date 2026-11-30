@@ -50,7 +50,7 @@ namespace AF.UI
             _canvas = new OverlayCanvas("ExpeditionNotebookCanvas", host, SortingOrder);
             ModalKit.Dim("Dim", _canvas.Root, 0.55f);
             _panel = ModalKit.Card("NotebookPanel", _canvas.Root, art, out _surface);
-            _title = ModalKit.Header(_panel, art, LogbookText.Title, out _titlePlate);
+            _title = ModalKit.Header(_panel, art, PhaseCText.ExpeditionTitle, out _titlePlate);
 
             for (int i = 0; i < SectionCount; i++)
             {
@@ -69,6 +69,12 @@ namespace AF.UI
 
         public Button CloseButton => _closeButton.Button;
 
+        /// <summary>Cabecera (tests).</summary>
+        public string TitleText => _title.text;
+
+        /// <summary>Rótulo de la fila <paramref name="index"/> (0 frutas, 1 fauna, 2 artesanías, 3 marcos de país; tests).</summary>
+        public string RowTitle(int index) => _rowTitles[index].text;
+
         public void Show()
         {
             _canvas.Measure();
@@ -83,9 +89,9 @@ namespace AF.UI
 
         private void Refresh()
         {
-            _title.text = LogbookText.Title;
+            _title.text = PhaseCText.ExpeditionTitle;
             SetSection(0, Loc.T("fact_sheet_title"), _profile.Album.Fruits.Count, 14);
-            SetSection(1, Loc.T("settings_about_amazon"), _profile.Fauna.Sighted.Count, 14);
+            SetSection(1, PhaseCText.ExpeditionFauna, _profile.Fauna.Sighted.Count, 14);
             // Solo cuenta lo que hay en cada catálogo: los marcos de Artesanías que salieron (2026-11-29) no suman.
             SetSection(2, PhaseCText.CraftTitle, CraftCatalog.CountOwned(_profile.Entitlements.Crafts), CraftCatalog.All.Count);
             SetSection(3, Loc.T("avatar_frames_title"), AvatarFrames.Owned(_profile.Entitlements.Frames).Count, AvatarFrames.Count);

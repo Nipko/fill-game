@@ -26,7 +26,10 @@ namespace AF.UI
         }
 
 #if UNITY_IOS && !UNITY_EDITOR
+        // El bool de C++ (AfPlatform.mm) ocupa 1 byte: sin U1, el bool de C# se lee como BOOL de Win32 (4 bytes) y el valor de
+        // vuelta puede salir con basura de los bytes altos.
         [DllImport("__Internal")]
+        [return: MarshalAs(UnmanagedType.U1)]
         private static extern bool AfShareText(string utf8Text);
 #endif
 

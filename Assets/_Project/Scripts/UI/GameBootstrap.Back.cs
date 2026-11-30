@@ -96,6 +96,46 @@ namespace AF.UI
             _movedToBackAt = -1f;
         }
 
+        // Encargos (33), Artesanías (34) y el Cuaderno de Expedición (35), por orden de dibujo: el de arriba, o null si no hay
+        // ninguno abierto. Se abren encima de la Bitácora (32) y del Mercado (30); por debajo del Mapa, de «Tu avatar» y de la ficha.
+        private string? PhaseCPanelOnTop()
+        {
+            if (_expeditionPanel != null && _expeditionPanel.Visible)
+            {
+                return "expedition";
+            }
+
+            if (_craftsPanel != null && _craftsPanel.Visible)
+            {
+                return "crafts";
+            }
+
+            return _questsPanel != null && _questsPanel.Visible ? "quests" : null;
+        }
+
+        // D-063: Atrás cierra el panel de Fase C de arriba, como su «Cerrar», y deja abierto lo de debajo (la Bitácora, el Mercado
+        // u otro panel). False si no hay ninguno.
+        private bool PressPhaseCPanelBack()
+        {
+            switch (PhaseCPanelOnTop())
+            {
+                case "expedition":
+                    CloseExpedition();
+                    break;
+                case "crafts":
+                    CloseCrafts();
+                    break;
+                case "quests":
+                    CloseQuests();
+                    break;
+                default:
+                    return false;
+            }
+
+            _backActionNote = "close";
+            return true;
+        }
+
         // Lo que se ve, para la sonda: la hoja de encima o la pantalla (antes de que Atrás la cambie). Solo al pulsar Atrás.
         private string BackScreenNow()
         {
@@ -138,6 +178,12 @@ namespace AF.UI
             if (_mapScreen != null && _mapScreen.Visible)
             {
                 return "map";
+            }
+
+            string? panel = PhaseCPanelOnTop();
+            if (panel != null)
+            {
+                return panel;
             }
 
             if (_logbookScreen != null && _logbookScreen.Visible)

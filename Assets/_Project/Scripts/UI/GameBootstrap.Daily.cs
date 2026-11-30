@@ -180,6 +180,7 @@ namespace AF.UI
             _dailyScreen.StoreUnavailableNotice = ShowStoreUnavailableNotice; // «+3 Deshacer» en gris sin tienda (observación 6 de la jornada 5)
             _dailyScreen.Prepare = PrepareDaily; // B9 (GameBootstrap.A11y.cs): Reducir movimiento, Alto contraste y TalkBack
             _dailyScreen.ShareEnabled = _rc == null || !_rc.TryGet<bool>("ui_share_daily_enabled", out bool shareOn) || shareOn;
+            _dailyScreen.ShareUrl = ShareUrlFromRemoteConfig(_rc); // ui_share_daily_url (08 §9): la marca no se escribe en el código
             _dailyScreen.Shared = (date, band, pours, aids) =>
             {
                 _analytics?.Log(AF.Analytics.AnalyticsEvent.Create("af_share")
@@ -474,6 +475,18 @@ namespace AF.UI
                 Debug.LogError(LogPrefix + "pool del Reto del río no válido (" + e.Message + "): la tarjeta queda oculta.");
                 return null;
             }
+        }
+
+        // ui_share_daily_url (08 §9; D-070): el valor vigente de Remote Config o, sin servicio, el default compilado.
+        internal static string ShareUrlFromRemoteConfig(AF.RemoteConfig.RemoteConfigService? rc)
+        {
+            if (rc != null)
+            {
+                return rc.TryGet<string>("ui_share_daily_url", out string url) && url != null ? url : string.Empty;
+            }
+
+            AF.RemoteConfig.RcValue? fallback = AF.RemoteConfig.RemoteConfigDefaults.Compiled.Find("ui_share_daily_url")?.Default;
+            return fallback?.Text ?? string.Empty;
         }
     }
 }

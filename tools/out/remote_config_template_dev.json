@@ -631,6 +631,13 @@
       "description": "Rango 08 §9: —. Botón «Compartir» en el calendario del Reto del río tras ganar o al reabrir el día sellado (D-070)",
       "valueType": "BOOLEAN"
     },
+    "ui_share_daily_url": {
+      "defaultValue": {
+        "value": "tintalu.com/r"
+      },
+      "description": "Rango 08 §9: —. Enlace corto de la última línea del texto de «Compartir» del Reto del río (D-070): la web lo redirige a la tienda (/r). Es una dirección, no un texto visible que se traduzca (por eso no va en strings.csv), y vive aquí para que el cliente n…",
+      "valueType": "STRING"
+    },
     "ui_fruit_line_every_n_levels": {
       "defaultValue": {
         "value": "1"
