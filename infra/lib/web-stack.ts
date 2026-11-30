@@ -81,17 +81,47 @@ export function webRuntimeConfig(_config: AfConfig, hasApi: boolean): WebRuntime
   return hasApi ? { deleteEnabled: true, apiBase: '' } : { deleteEnabled: false };
 }
 
-/** Reescribe /ruta/ y /ruta a /ruta/index.html, y redirige /r al enlace de tienda con UTM (D-070). */
-const INDEX_REWRITE = `function handler(event) {
+/** UTM del enlace de «Compartir» del Reto del río (D-070): fuente share, medio reto, campaña daily. */
+export const SHARE_REFERRER = 'utm_source%3Dshare%26utm_medium%3Dreto%26utm_campaign%3Ddaily';
+
+/**
+ * Destino de `/r` en Android y el resto: la ficha de Google Play del `packageName` de la configuración (dev, el provisional;
+ * prod, el de `-c packageName`), con el UTM de D-070. Sin `packageName` (prod sin él), la portada de la web. El paquete nunca
+ * se escribe en el código (regla 6 de CLAUDE.md): llega por contexto de CDK.
+ */
+export function shareRedirectTarget(config: AfConfig): string {
+  if (config.packageName === undefined) return '/';
+  return `https://play.google.com/store/apps/details?id=${encodeURIComponent(config.packageName)}&referrer=${SHARE_REFERRER}`;
+}
+
+/**
+ * Destino de `/r` en iPhone, iPad y iPod: nunca Play. TODO(dueño): cuando exista la ficha del App Store (iOS aún no está
+ * publicado, D-067), decidir si va ahí (y llevar su id por contexto de CDK, como `packageName`); hasta entonces, la portada.
+ * Nota: el iPad con iPadOS 13+ dice ser un Mac en el agente de usuario y no se puede distinguir aquí: va a Play como un escritorio.
+ */
+export const SHARE_REDIRECT_IOS = '/';
+
+/**
+ * CloudFront Function de la web: reescribe /ruta/ y /ruta a /ruta/index.html y redirige /r (el enlace de «Compartir» del
+ * Reto del río, D-070) a la tienda según el agente de usuario. La respuesta depende del agente: `Vary: User-Agent` y caché
+ * privada corta, para que un proxy compartido no sirva a un iPhone la redirección de un Android.
+ */
+export function indexRewriteCode(config: AfConfig): string {
+  const store = JSON.stringify(shareRedirectTarget(config));
+  const ios = JSON.stringify(SHARE_REDIRECT_IOS);
+  return `function handler(event) {
   var request = event.request;
   var uri = request.uri;
   if (uri === '/r' || uri === '/r/') {
+    var ua = request.headers['user-agent'] ? request.headers['user-agent'].value : '';
+    var target = /iPhone|iPad|iPod/.test(ua) ? ${ios} : ${store};
     return {
       statusCode: 302,
       statusDescription: 'Found',
       headers: {
-        location: { value: 'https://play.google.com/store/apps/details?id=com.parallext.tintalu&referrer=utm_source%3Dshare%26utm_medium%3Dreto%26utm_campaign%3Ddaily' },
-        'cache-control': { value: 'public, max-age=3600' },
+        location: { value: target },
+        'cache-control': { value: 'private, max-age=300' },
+        vary: { value: 'User-Agent' },
       },
     };
   }
@@ -102,6 +132,7 @@ const INDEX_REWRITE = `function handler(event) {
   }
   return request;
 }`;
+}
 
 export class WebStack extends Stack {
   readonly distribution: Distribution;
@@ -148,9 +179,9 @@ export class WebStack extends Stack {
 
     const indexRewrite = new CfFunction(this, 'IndexRewrite', {
       functionName: `${config.prefix}-web-index-rewrite`,
-      comment: 'Sirve index.html en las rutas de carpeta.',
+      comment: 'Sirve index.html en las rutas de carpeta y redirige /r a la tienda (D-070).',
       runtime: FunctionRuntime.JS_2_0,
-      code: FunctionCode.fromInline(INDEX_REWRITE),
+      code: FunctionCode.fromInline(indexRewriteCode(config)),
     });
 
     // Ruta del borrado por web hacia la API, solo si hay API (sin ella, modo solo web: D-044).
