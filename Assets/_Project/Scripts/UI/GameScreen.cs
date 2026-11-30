@@ -1012,7 +1012,6 @@ namespace AF.UI
         {
             LevelFlow flow = RequireFlow();
             AF.Audio.AudioCues.ResetSealCombo();
-            _lastRejectCuia = -1;
             _animator.SnapAll();
             _intro.Clear();
             _confetti.Stop();
@@ -1054,7 +1053,6 @@ namespace AF.UI
         {
             LevelFlow flow = RequireFlow();
             AF.Audio.AudioCues.ResetSealCombo();
-            _lastRejectCuia = -1;
             _animator.SnapAll();
             ClearLifts();
             HideOverlays();
@@ -1133,9 +1131,6 @@ namespace AF.UI
             _probe.State("ready", RequireFlow(), int.MinValue, null);
         }
 
-        private int _lastRejectCuia = -1;
-        private float _lastRejectTime = -10f;
-
         /// <inheritdoc />
         public void OnTap(TapResult result)
         {
@@ -1159,17 +1154,6 @@ namespace AF.UI
                     if ((uint)result.Tapped < (uint)_views.Length && !flow.ReduceMotion)
                     {
                         _views[result.Tapped].Shake(); // con Reducir movimiento, sin sacudidas (02 §12; B9)
-                        float now = Time.unscaledTime;
-                        if (result.Tapped == _lastRejectCuia && (now - _lastRejectTime) <= 3f)
-                        {
-                            _views[result.Tapped].PulseBlocker();
-                            _lastRejectCuia = -1;
-                        }
-                        else
-                        {
-                            _lastRejectCuia = result.Tapped;
-                            _lastRejectTime = now;
-                        }
                     }
 
                     AF.Audio.AudioCues.Play(AF.Audio.SfxId.Illegal); // AU1: madera neutra, nunca háptico en un rechazo (02 §4)
@@ -1177,7 +1161,6 @@ namespace AF.UI
                     break;
 
                 case TapKind.Poured:
-                    _lastRejectCuia = -1;
                     GameBootstrap.Current?.RecordQuestProgress(AF.LiveOps.DailyQuestKind.MakePours);
                     SetLift(result.PreviousSelection, false);
                     EnqueuePour(flow, result.Pour);
@@ -1203,7 +1186,6 @@ namespace AF.UI
         {
             LevelFlow flow = RequireFlow();
             AF.Audio.AudioCues.ResetSealCombo();
-            _lastRejectCuia = -1;
             _animator.SnapAll();
             ClearLifts();
             HideOverlays(true);
@@ -2513,7 +2495,6 @@ namespace AF.UI
         {
             LevelFlow flow = RequireFlow();
             AF.Audio.AudioCues.ResetSealCombo();
-            _lastRejectCuia = -1;
             _animator.SnapAll();
             ClearLifts();
             HideOverlays();
