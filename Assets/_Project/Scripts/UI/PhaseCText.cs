@@ -17,6 +17,8 @@ namespace AF.UI
             public const string CraftLidVitoria = "craft_lid_vitoria_regia";
             public const string CraftLidMarajoara = "craft_lid_marajoara";
             public const string CraftLidCarved = "craft_lid_carved_wood";
+            // Sin uso desde el 2026-11-29 (los marcos salieron de Artesanías y el podio de la Liga no se paga): sus filas
+            // siguen en strings.csv, que es de otro carril; se quitan juntas al integrar.
             public const string CraftFrameGold = "craft_frame_gold_river";
             public const string CraftFrameEmerald = "craft_frame_emerald_canopy";
             public const string ExpeditionButton = "expedition_button";
@@ -63,8 +65,6 @@ namespace AF.UI
                 case "lid_vitoria_regia": return Loc.T(Keys.CraftLidVitoria);
                 case "lid_marajoara": return Loc.T(Keys.CraftLidMarajoara);
                 case "lid_carved_wood": return Loc.T(Keys.CraftLidCarved);
-                case "frame_gold_river": return Loc.T(Keys.CraftFrameGold);
-                case "frame_emerald_canopy": return Loc.T(Keys.CraftFrameEmerald);
                 default: return itemId;
             }
         }
@@ -85,11 +85,6 @@ namespace AF.UI
         public static string QuestProgress(int done, int target)
         {
             return Loc.T(Keys.QuestProgress, LocArgs.OfDigits("done", done).AndDigits("target", target));
-        }
-
-        public static string FlotillaPodium(int rank, int seeds)
-        {
-            return Loc.T(Keys.LeagueFlotillaPodium, LocArgs.OfDigits("rank", rank).And("seeds", seeds));
         }
     }
 }

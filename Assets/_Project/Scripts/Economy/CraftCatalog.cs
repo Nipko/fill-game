@@ -13,8 +13,8 @@ namespace AF.Economy
         /// <summary>Tapas de sellado alternativas para las cuias.</summary>
         SealLid = 1,
 
-        /// <summary>Marcos de avatar adicionales.</summary>
-        AvatarFrame = 2,
+        // Los marcos de avatar (frame_gold_river 4.000 y frame_emerald_canopy 5.500) salieron del catálogo el 2026-11-29:
+        // «Tu avatar» solo sabe poner los marcos de país (AvatarFrames) y el jugador pagaba por nada. Vuelven con una decisión.
     }
 
     /// <summary>Artículo cosmético de «Artesanías» (T11).</summary>
@@ -65,8 +65,6 @@ namespace AF.Economy
             new CraftItem("lid_vitoria_regia", CraftCategory.SealLid, 3000),
             new CraftItem("lid_marajoara", CraftCategory.SealLid, 4500),
             new CraftItem("lid_carved_wood", CraftCategory.SealLid, 6000),
-            new CraftItem("frame_gold_river", CraftCategory.AvatarFrame, 4000),
-            new CraftItem("frame_emerald_canopy", CraftCategory.AvatarFrame, 5500),
         });
 
         public static bool TryGet(string id, out CraftItem item)
@@ -85,24 +83,26 @@ namespace AF.Economy
         }
 
         /// <summary>
-        /// Valida y descuenta una compra cosmética con semillas (idempotente: rechaza si ya se posee o no alcanza el saldo).
+        /// Cuántos artículos de <paramref name="ownedIds"/> están en el catálogo (el Cuaderno de Expedición): un id que ya no se
+        /// vende no cuenta.
         /// </summary>
-        public static bool TryPurchase(int currentSeeds, ICollection<string> ownedIds, string itemId, out int remainingSeeds)
+        public static int CountOwned(IEnumerable<string> ownedIds)
         {
-            remainingSeeds = currentSeeds;
-            if (ownedIds == null || !TryGet(itemId, out CraftItem item))
+            if (ownedIds == null)
             {
-                return false;
+                throw new ArgumentNullException(nameof(ownedIds));
             }
 
-            if (ownedIds.Contains(item.Id) || currentSeeds < item.PriceSeeds)
+            int n = 0;
+            foreach (string id in ownedIds)
             {
-                return false;
+                if (TryGet(id, out _))
+                {
+                    n++;
+                }
             }
 
-            remainingSeeds = currentSeeds - item.PriceSeeds;
-            ownedIds.Add(item.Id);
-            return true;
+            return n;
         }
     }
 }

@@ -43,7 +43,7 @@ namespace AF.UI
             IClock clock = _logbookClock ?? LaunchOptions.ClockOverride ?? SystemClock.Instance;
             _questService = new DailyQuestService(_profile, _profileStore, _wallet, clock);
             _questsPanel = new DailyQuestsPanel(transform, _art, _questService, CloseQuests);
-            _craftService = new CraftService(_profile, _profileStore);
+            _craftService = new CraftService(_profile, _profileStore, _wallet);
             _craftsPanel = new CraftsPanel(transform, _art, _craftService, CloseCrafts);
             _craftsPanel.CraftChanged = SyncEquippedCrafts;
             _expeditionPanel = new ExpeditionNotebookPanel(transform, _art, _profile, CloseExpedition);

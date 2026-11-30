@@ -111,6 +111,12 @@ namespace AF.Economy
 
         /// <summary><c>canoes_refill</c>: Llenar canoas.</summary>
         CanoesRefill = 7,
+
+        /// <summary>
+        /// <c>craft</c>: cosmético de Artesanías (T11, sin efecto jugable), al precio de su artículo en <c>CraftCatalog</c>
+        /// (<see cref="Transaction.Craft"/>). Sin precio en 08 §9: no pasa por <see cref="EconomyConfig.SeedPrice"/>.
+        /// </summary>
+        Craft = 8,
     }
 
     /// <summary>Identificadores de analítica de <see cref="SeedSource"/> y <see cref="SeedSink"/> (04 §11).</summary>
@@ -124,7 +130,7 @@ namespace AF.Economy
 
         private static readonly string[] Sinks =
         {
-            "undo_refill", "extra_cuia", "hint", "shuffle", "reveal", "skip", "continue_cuia", "canoes_refill",
+            "undo_refill", "extra_cuia", "hint", "shuffle", "reveal", "skip", "continue_cuia", "canoes_refill", "craft",
         };
 
         /// <summary>Valor de <c>source</c> en <c>earn_virtual_currency</c>.</summary>
@@ -348,12 +354,32 @@ namespace AF.Economy
                 throw new ArgumentException("La Cuia de rescate usa Transaction.Rescue con el precio cotizado.", nameof(sink));
             }
 
+            if (sink == SeedSink.Craft)
+            {
+                throw new ArgumentException("Las Artesanías usan Transaction.Craft con el precio del artículo.", nameof(sink));
+            }
+
             if (sink < SeedSink.UndoRefill || sink > SeedSink.CanoesRefill)
             {
                 throw new ArgumentOutOfRangeException(nameof(sink), sink, null);
             }
 
             return new Transaction(TransactionKind.Buy) { Sink = sink };
+        }
+
+        /// <summary>
+        /// Compra de un cosmético de Artesanías (T11) a <paramref name="priceSeeds"/> semillas, el precio de su artículo en
+        /// <c>CraftCatalog</c>: <see cref="TransactionKind.Buy"/> con <see cref="SeedSink.Craft"/>, así que salta
+        /// <see cref="Wallet.Changed"/> y emite <c>spend_virtual_currency</c> con <c>item_name</c> = <c>craft</c>. Quién posee el
+        /// artículo lo apunta <c>CraftService</c>, no la cartera.
+        /// </summary>
+        public static Transaction Craft(int priceSeeds)
+        {
+            return new Transaction(TransactionKind.Buy)
+            {
+                Sink = SeedSink.Craft,
+                Seeds = RequirePositive(priceSeeds, nameof(priceSeeds)),
+            };
         }
 
         /// <summary>

@@ -247,7 +247,8 @@ namespace AF.Economy
                     break;
                 }
                 case TransactionKind.Buy:
-                    seedsDelta = -Config.SeedPrice(transaction.Sink);
+                    // Las Artesanías (T11) traen el precio de su artículo; el resto, el de 08 §9.
+                    seedsDelta = transaction.Sink == SeedSink.Craft ? -transaction.Seeds : -Config.SeedPrice(transaction.Sink);
                     if (transaction.Sink == SeedSink.UndoRefill)
                     {
                         stock = StockDelta.Of(BoosterKind.Undo, Config.UndoRefillAmount);

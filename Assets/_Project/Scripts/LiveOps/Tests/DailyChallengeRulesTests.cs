@@ -34,6 +34,25 @@ namespace AF.LiveOps.Tests
         }
 
         [Test]
+        public void Claim_OnAWeekend_PaysTheSame60_EvenWithTheMurkyBonusKeyOn()
+        {
+            // 06 §4.1: 60 semillas por victoria, todos los días. El «Bonus ×2» de fin de semana se retiró el 2026-11-29 hasta
+            // que la simulación diga que cabe; ui_murky_bonus_enabled (1.1, 08 §9) no cambia el premio.
+            var config = DailyChallengeConfig.Defaults;
+            config.UiMurkyBonusEnabled = true;
+            var f = new DailyFixture(config: config, localStart: new DateTime(2026, 11, 28, 10, 0, 0)); // sábado
+            Assert.That(f.Clock.LocalDate().DayOfWeek, Is.EqualTo(DayOfWeek.Saturday));
+
+            Assert.That(f.Rules.Claim(f.Today), Is.EqualTo(ClaimOutcome.Confirmed));
+            Assert.That(f.Seeds, Is.EqualTo(60));
+            Assert.That(f.Rules.LastClaim.SeedsPaid, Is.EqualTo(60));
+
+            f.NextDay(); // domingo
+            Assert.That(f.Rules.Claim(f.Today), Is.EqualTo(ClaimOutcome.Confirmed));
+            Assert.That(f.Seeds, Is.EqualTo(120), "60 + 60, no 120 el domingo");
+        }
+
+        [Test]
         public void Claim_SameDateTwice_PaysOnce()
         {
             var f = new DailyFixture();

@@ -360,15 +360,6 @@ namespace AF.UI
             {
                 _me.FillMe(board.Me, global);
                 _me.ApplyMyAvatar(Atlas != null ? MyAvatar : null);
-                if (board.Me.Rank.HasValue && !_status.gameObject.activeSelf)
-                {
-                    FlotillaPodiumReward podium = FlotillaLeagueRules.PodiumRewardFor(board.Me.Rank.Value);
-                    if (podium.HasReward)
-                    {
-                        _status.text = PhaseCText.FlotillaPodium(board.Me.Rank.Value, podium.Seeds);
-                        _status.gameObject.SetActive(true);
-                    }
-                }
             }
 
             Layout();
