@@ -294,6 +294,41 @@ namespace AF.Save.Tests
             Assert.That(port.Commits, Is.EqualTo(commits + 1));
         }
 
+        /// <summary>
+        /// Observación 2 de la prueba de la 1.2.0 (2026-11-30): la hoja «Selecciona un perfil de Play Games» salió tras ganar el 30,
+        /// al abrir el intersticial. La nube solo pide la sesión silenciosa (08 §2.3: sin botón, nunca <c>ManuallyAuthenticate</c>),
+        /// y si falla (la firma de la dev, <c>ApiException: 10</c>) solo la vuelve a pedir al arrancar la nube o al volver de segundo
+        /// plano (<see cref="CloudSession.Retry"/>): ni una victoria, ni una subida (al pasar a segundo plano, como al abrirse un
+        /// anuncio), ni un borrado tocan Play Games sin sesión.
+        /// </summary>
+        [Test]
+        public void Session_WithoutPlayGamesSession_AWinOrGoingToBackground_NeverAsksPlayGames()
+        {
+            var port = new FakePort { SignInResult = false };
+            var flags = new MemoryCloudSaveFlags();
+            var cloud = new PlayGamesCloudSave(port, flags, () => true, Phone);
+            var session = new CloudSession(cloud, flags, Phone) { IntervalLevels = 1 };
+            Profile local = AtLevel(29, 100);
+            CloudSessionStart? start = null;
+            Assert.That(session.Start(() => local, s => start = s), Is.True);
+            Assert.That(start!.State, Is.EqualTo(CloudSessionState.NoSession));
+            Assert.That(port.Calls, Is.EqualTo(new[] { "signin" }), "una sola petición, la silenciosa, al arrancar");
+
+            local.Progress.MaxLevel = 30;
+            Assert.That(session.OnLevelWon(local), Is.False, "ganar el 30 no sube nada sin sesión");
+            Assert.That(session.Upload(local), Is.False, "pasar a segundo plano (un anuncio que se abre) tampoco");
+            CloudWriteResult? save = null;
+            cloud.Save(Blob(local), r => save = r);
+            Assert.That(save, Is.EqualTo(CloudWriteResult.NoSession));
+            CloudWriteResult? erase = null;
+            cloud.Delete(r => erase = r);
+            Assert.That(erase, Is.EqualTo(CloudWriteResult.NoSession));
+            Assert.That(port.Calls, Is.EqualTo(new[] { "signin" }), "nada más llega a Play Games");
+
+            Assert.That(session.Retry(() => local, s => start = s), Is.True, "al volver de segundo plano");
+            Assert.That(port.Calls, Is.EqualTo(new[] { "signin", "signin" }), "otra vez la silenciosa, nunca otra cosa");
+        }
+
         [Test]
         public void Session_NeverUploadsBeforeMerging_AndRetriesWhenTheNetworkComesBack()
         {
@@ -510,10 +545,13 @@ namespace AF.Save.Tests
 
             public (byte[] original, byte[] unmerged)? Conflict { get; set; }
 
+            /// <summary>Lo que responde la sesión silenciosa (false: como el <c>ApiException: 10</c> de una firma sin registrar).</summary>
+            public bool SignInResult { get; set; } = true;
+
             public void SignInSilently(Action<bool> done)
             {
                 Calls.Add("signin");
-                done(true);
+                done(SignInResult);
             }
 
             /// <summary>Retiene la respuesta del próximo <c>Open</c> hasta <see cref="ReleaseOpen"/> (un Open en vuelo).</summary>
