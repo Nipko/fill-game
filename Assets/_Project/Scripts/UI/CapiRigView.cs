@@ -230,10 +230,13 @@ namespace AF.UI
                     _ornament.gameObject.SetActive(true);
                     break;
                 case "canoe_palm_canopy":
-                    _ornament.sprite = _uiArt.RoundedRect;
-                    _ornament.color = Palette.UiGreenButton;
-                    rt.anchoredPosition = new Vector2(28f, 29.5f);
-                    rt.sizeDelta = new Vector2(18f, 5.5f);
+                    // Observación 7 de la prueba de la 1.2.0 (2026-11-30): antes, un rectángulo verde que no se reconocía. El toldo
+                    // de hojas de palma con sus dos varas en la borda, por delante y por detrás de Capi, y la techumbre sobre su
+                    // cabeza (ProceduralArt.CanoeCanopy; D-052, por código). Va de x = 9 a 51 y de y = 15,5 a 46,5.
+                    _ornament.sprite = _uiArt.CanoeCanopy;
+                    _ornament.color = Color.white;
+                    rt.anchoredPosition = new Vector2(30f, 31f);
+                    rt.sizeDelta = new Vector2(ProceduralArt.CanopyWidthDp, ProceduralArt.CanopyHeightDp);
                     _ornament.gameObject.SetActive(true);
                     break;
                 default:

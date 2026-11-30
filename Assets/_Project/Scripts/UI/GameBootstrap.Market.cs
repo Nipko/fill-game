@@ -345,6 +345,7 @@ namespace AF.UI
                 return; // Nada tras «Eliminar cuenta y datos»: el perfil ya no existe (GameBootstrap.Account.cs).
             }
 
+            TickCrafts(dtMs); // Artesanías encima del Mercado: «Te faltan {n} semillas» tras tocar un precio en gris
             OfferScheduler? offers = _offers;
             LevelFlow? flow = _flow;
             if (offers == null || flow == null)
