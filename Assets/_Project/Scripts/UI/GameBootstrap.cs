@@ -1046,6 +1046,13 @@ namespace AF.UI
                 return _mapScreen.CloseTopSheet() || CloseRiverMap(); // primero la tarjeta de la parada y el Muestrario (M4.1)
             }
 
+            // Encargos de TiTino, Artesanías y el Cuaderno de Expedición (T9 y T11), encima de la Bitácora o del Mercado: Atrás
+            // cierra el de arriba como su «Cerrar» y deja lo de debajo abierto (D-063).
+            if (PressPhaseCPanelBack())
+            {
+                return true;
+            }
+
             // La libreta de la Bitácora (B4-3), sobre el inicio o la victoria: Atrás es «Cerrar» (en la secuencia del 10, «Seguir»).
             if (PressLogbookBack())
             {
