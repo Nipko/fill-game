@@ -20,6 +20,8 @@ namespace AF.UI
             public const string CraftFrameGold = "craft_frame_gold_river";
             public const string CraftFrameEmerald = "craft_frame_emerald_canopy";
             public const string ExpeditionButton = "expedition_button";
+            public const string ExpeditionTitle = "expedition_title";
+            public const string ExpeditionFauna = "expedition_fauna";
 
             public const string LeagueFlotillaPodium = "league_flotilla_podium";
 
@@ -40,6 +42,7 @@ namespace AF.UI
             Keys.CraftCanoeFirefly, Keys.CraftCanoeBasket, Keys.CraftCanoeCanopy,
             Keys.CraftLidVitoria, Keys.CraftLidMarajoara, Keys.CraftLidCarved,
             Keys.CraftFrameGold, Keys.CraftFrameEmerald, Keys.ExpeditionButton,
+            Keys.ExpeditionTitle, Keys.ExpeditionFauna,
             Keys.LeagueFlotillaPodium,
             Keys.QuestButton, Keys.QuestTitle, Keys.QuestBagReady,
             Keys.QuestSealCuias, Keys.QuestWinLevels, Keys.QuestPlayDaily,
@@ -49,6 +52,12 @@ namespace AF.UI
         public static string CraftButton => Loc.T(Keys.CraftButton);
         public static string CraftTitle => Loc.T(Keys.CraftTitle);
         public static string ExpeditionButton => Loc.T(Keys.ExpeditionButton);
+
+        /// <summary>Cabecera del Cuaderno de Expedición (T11).</summary>
+        public static string ExpeditionTitle => Loc.T(Keys.ExpeditionTitle);
+
+        /// <summary>Rótulo de la fila de la fauna avistada en el Cuaderno de Expedición (T11).</summary>
+        public static string ExpeditionFauna => Loc.T(Keys.ExpeditionFauna);
         public static string QuestButton => Loc.T(Keys.QuestButton);
         public static string QuestTitle => Loc.T(Keys.QuestTitle);
         public static string QuestBagReady => Loc.T(Keys.QuestBagReady);
