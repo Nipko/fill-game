@@ -8,10 +8,17 @@ namespace AF.GameFlow
     {
         /// <summary>Crea el aviso.</summary>
         public LevelPlayedInfo(int level, bool won, bool daily)
+            : this(level, won, daily, false)
+        {
+        }
+
+        /// <summary>Crea el aviso, con si la victoria fue sin comodines (<see cref="Clean"/>).</summary>
+        public LevelPlayedInfo(int level, bool won, bool daily, bool clean)
         {
             Level = level;
             Won = won;
             Daily = daily;
+            Clean = won && clean;
         }
 
         /// <summary>Número del nivel (en el Reto, el nivel efectivo).</summary>
@@ -22,6 +29,12 @@ namespace AF.GameFlow
 
         /// <summary>Partida del Reto del río.</summary>
         public bool Daily { get; }
+
+        /// <summary>
+        /// Victoria sin comodines en el intento (Encargos de TiTino, T9 [P]): sin Marea, sin cuias añadidas (Cuia extra o de rescate)
+        /// y sin Morpho, Pororoca ni Luciérnaga cobrados. False en el fallo.
+        /// </summary>
+        public bool Clean { get; }
     }
 
     /// <summary>
@@ -57,7 +70,7 @@ namespace AF.GameFlow
         private void OnLevelPlayedCalendar(bool won)
         {
             LevelsPlayed++;
-            LevelPlayed?.Invoke(new LevelPlayedInfo(LevelNumber, won, IsDaily));
+            LevelPlayed?.Invoke(new LevelPlayedInfo(LevelNumber, won, IsDaily, won && AttemptIsClean));
         }
 
         // B4-2-flow: en Fail, solo el fallo duro cuenta.
