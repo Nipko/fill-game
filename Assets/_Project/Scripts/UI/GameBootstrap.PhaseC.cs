@@ -50,7 +50,8 @@ namespace AF.UI
             _questsPanel = new DailyQuestsPanel(transform, _art, _questService, CloseQuests);
             _craftService = new CraftService(_profile, _saveBatch.Durable, _wallet);
             _craftsPanel = new CraftsPanel(transform, _art, _craftService, CloseCrafts);
-            _craftsPanel.CraftChanged = SyncEquippedCrafts;
+            _craftsPanel.CraftChanged = OnCraftChanged;
+            _craftsPanel.ReduceMotion = () => ReduceMotionNow;
             _expeditionPanel = new ExpeditionNotebookPanel(transform, _art, _profile, CloseExpedition);
             SyncEquippedCrafts();
 
@@ -80,6 +81,14 @@ namespace AF.UI
             }
 
             _questService.RecordCampaignWin(_profile.Progress.MaxLevel, info.Clean);
+        }
+
+        // Una artesanía comprada o puesta: la canoa y las tapas en vivo, y el saldo del Mercado de debajo (observación 6 de la prueba
+        // de la 1.2.0 del 2026-11-30: la píldora seguía con el saldo de antes de la compra hasta cerrar y abrir el Mercado).
+        private void OnCraftChanged()
+        {
+            SyncEquippedCrafts();
+            _market?.Refresh();
         }
 
         private void SyncEquippedCrafts()
@@ -127,6 +136,16 @@ namespace AF.UI
         public void CloseCrafts()
         {
             _craftsPanel?.Hide();
+            _market?.Refresh(); // de vuelta al Mercado, con el saldo de ahora (Refresh no hace nada si el Mercado no está abierto)
+        }
+
+        // El latido de «Te faltan {n} semillas» en Artesanías (desde TickMarket, cada fotograma con el juego en marcha).
+        private void TickCrafts(float dtMs)
+        {
+            if (_craftsPanel != null && _craftsPanel.Visible)
+            {
+                _craftsPanel.Tick(dtMs);
+            }
         }
 
         /// <summary>
