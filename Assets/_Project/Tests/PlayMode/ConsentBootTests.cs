@@ -129,6 +129,59 @@ namespace AF.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator RestoredFromAndroidBackup_AsksAgeAndConsentAgain_KeepingTheProgress()
+        {
+            // D-072 (observación 1 de la prueba del 2026-11-30): la copia de Android trae el perfil a una instalación nueva (sin la
+            // marca de noBackupFilesDir y con el flag de PlayerPrefs); la edad y el consentimiento se vuelven a pedir y el progreso
+            // se queda.
+            var marker = new FakeInstallMarker { FlagSet = true };
+            int umpResets = 0;
+            GameBootstrap.InstallMarkerOverride = marker;
+            GameBootstrap.UmpResetOverride = () => umpResets++;
+            var store = new MemoryProfileStore(ProfileWith(new ConsentRecord(LegalProfiles.Co1581, 1, T0, true, true, AgeBand.Adult), nextLevel: 58));
+            yield return PlayModeHelpers.LoadAppWithConsent(store);
+            GameBootstrap boot = GameBootstrap.Current!;
+            Assert.That(boot.RestoredFromBackup, Is.True);
+            Assert.That(umpResets, Is.EqualTo(1), "el consentimiento de UMP, borrado");
+            Assert.That(boot.ConsentView!.Visible, Is.True);
+            Assert.That(boot.ConsentView.View, Is.EqualTo(ConsentView.Age), "la edad otra vez");
+            Assert.That(boot.Analytics!.CollectionEnabled, Is.False, "sin recoger hasta decidir");
+            Assert.That(boot.ConsentAds!.Initialized, Is.False);
+            Profile saved = store.Load().Profile!;
+            Assert.That(saved.Consent, Is.Null, "la decisión restaurada no vale");
+            Assert.That(saved.Progress.NextLevel, Is.EqualTo(58), "el progreso se queda");
+            Assert.That(marker.MarkerExists, Is.True, "la marca de esta instalación, escrita");
+
+            boot.ConsentView.AgeButton(AgeBand.Adult).onClick.Invoke();
+            yield return null;
+            boot.ConsentView.AcceptAllButton.onClick.Invoke();
+            yield return PlayModeHelpers.WaitFor(() => boot.App!.Screen != AppScreen.Boot, "la primera pantalla tras el consentimiento");
+            Assert.That(boot.App!.Screen, Is.EqualTo(AppScreen.Lobby), "con progreso, el inicio");
+
+            yield return PlayModeHelpers.LoadAppWithConsent(store); // el arranque siguiente, con la marca: nada que volver a pedir
+            Assert.That(GameBootstrap.Current!.RestoredFromBackup, Is.False);
+            Assert.That(GameBootstrap.Current.ConsentView == null || !GameBootstrap.Current.ConsentView.Visible, Is.True);
+            Assert.That(umpResets, Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator SameInstall_OrAnUpdate_KeepsTheConsent()
+        {
+            var marker = new FakeInstallMarker { FirstInstallMs = 1000, LastUpdateMs = 2000 }; // actualización desde una versión sin la marca
+            int umpResets = 0;
+            GameBootstrap.InstallMarkerOverride = marker;
+            GameBootstrap.UmpResetOverride = () => umpResets++;
+            var store = new MemoryProfileStore(ProfileWith(new ConsentRecord(LegalProfiles.Co1581, 1, T0, true, true, AgeBand.Adult)));
+            yield return PlayModeHelpers.LoadAppWithConsent(store);
+            GameBootstrap boot = GameBootstrap.Current!;
+            Assert.That(boot.RestoredFromBackup, Is.False);
+            Assert.That(umpResets, Is.EqualTo(0));
+            Assert.That(boot.App!.Screen, Is.Not.EqualTo(AppScreen.Boot), "sin pantalla de edad");
+            Assert.That(store.Load().Profile!.Consent, Is.Not.Null);
+            Assert.That(marker.MarkerExists, Is.True, "la marca, escrita para la próxima vez");
+        }
+
+        [UnityTest]
         public IEnumerator Under13_Blocks_AndTheNextBootStaysBlocked_WithoutBuildingTheGame()
         {
             var store = new MemoryProfileStore();

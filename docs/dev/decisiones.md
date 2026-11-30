@@ -5694,3 +5694,22 @@ Encargo: el dueño pidió avanzar con lo recomendado para la 1.1, y Q-M6 (a) ya 
   - desplegar la pila web para `/r` (con `-c packageName`) y publicar en Firebase las claves `ui_share_daily_enabled` y `ui_share_daily_url`;
   - adónde manda `/r` en iOS cuando haya ficha del App Store;
   - si se muestra «Compartir» a menores de 13 (hoy sin filtro por edad).
+
+## D-072 · La copia de seguridad de Android conserva el progreso y vuelve a pedir la edad y el consentimiento (1.2)
+
+- **Fecha:** 2026-11-30.
+- **Origen:** observación 1 de `docs/dev/traspaso/pruebas-telefono-2026-11-30-1.2.md`: el manifiesto no declara `android:allowBackup` (vale `true`) y, al reinstalar, Android restauraba el perfil entero, con la edad y el consentimiento, sin volver a preguntarlos.
+- **Estado:** recomendada, aceptada por el dueño el 2026-11-30 («corrijamos todo»).
+- **Qué se decide:**
+  - **la copia de Android sigue encendida:** el progreso, la cartera y lo demás del perfil se restauran al reinstalar o al cambiar de teléfono (el jugador no pierde su avance);
+  - **la edad declarada y el consentimiento no valen tras una restauración:** son del dispositivo (08 §7), como ya hace la nube (Q-B12-8 (a), `CloudMerge`). Se borran `profile.consent` y el consentimiento de UMP (`ConsentInformation.Reset()`), y la pantalla de edad y la de consentimiento salen otra vez antes de jugar; el progreso se queda.
+- **Cómo se detecta (`AF.Platform.BackupRestorePolicy`, `AF.UI.AndroidInstallMarker`, `GameBootstrap.BackupRestore.cs`):** una marca en `Context.getNoBackupFilesDir()`, que ni la copia automática ni la transferencia entre teléfonos llevan, y un flag `af_install_marked` en `PlayerPrefs`, que sí viaja. Sin la marca y con el flag, el perfil llegó por la copia. Sin los dos (perfiles de la 1.2 o anteriores), cuenta como copia solo si el paquete se instaló de cero y no se actualizó (`firstInstallTime` = `lastUpdateTime`): quien actualiza desde la 1.2 conserva su decisión. Con el perfil en solo lectura no se escribe la marca y se repite en el arranque siguiente.
+- **Por qué así y no excluyendo archivos de la copia (`fullBackupContent` y `dataExtractionRules`):**
+  - la edad y el consentimiento viven en `profile.json` junto al progreso; sacarlos a otro archivo cambiaría el formato del perfil, su firma y la fusión con la nube, con migración;
+  - el consentimiento de UMP está en las `SharedPreferences` por defecto, cuyo nombre lleva el `applicationId`, que no puede ir en el código (regla 6 de `CLAUDE.md`);
+  - así el manifiesto no cambia, no hay plugin nuevo ni XML, y una sola fuente de verdad (el perfil) sigue mandando.
+- **Consecuencias:**
+  - con la banda &lt;13 guardada, una restauración también vuelve a preguntar la edad, como una instalación nueva sin copia (08 §7 «en cualquier arranque posterior» se refiere a la misma instalación);
+  - el país de la cuenta de Play guardado (`af_play_account_country`) se restaura y se vuelve a leer de Play al conectar;
+  - en iOS no cambia nada (sin marca: `Available` false).
+- **Pendiente:** comprobarlo en el teléfono con `adb uninstall` + `adb install` y la copia automática encendida (la edad sale otra vez y el progreso sigue).

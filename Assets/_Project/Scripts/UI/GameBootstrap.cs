@@ -1695,6 +1695,7 @@ namespace AF.UI
                 profile = LoadProfile(store, clock, migrateLegacy, out firstRun, out _profileStatus);
                 _splash?.BeginIntro(ResolveReduceMotion(profile)); // D-051: la intro anima (o queda quieta) desde que se sabe; no espera a nada
                 VerifyBootProfile(profile); // B8 (GameBootstrap.Cloud.cs): la firma tal como se leyó, antes de los extras de desarrollo
+                CheckBackupRestore(profile, store, firstRun, IsLocked(_profileStatus)); // D-072: perfil de la copia de Android, sin la edad ni el consentimiento
                 if (LaunchOptions.ApplyDevWallet(profile, clock))
                 {
                     store.TrySave(profile); // extras af_seeds y af_canoes de los builds de desarrollo [P] (B2-6)
