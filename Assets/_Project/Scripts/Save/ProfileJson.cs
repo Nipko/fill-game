@@ -993,7 +993,25 @@ namespace AF.Save
                 play.Set("band", JsonNode.FromInt(d.InProgress.Band));
                 play.Set("id", JsonNode.FromString(d.InProgress.Id));
                 play.Set("level_state", LevelStateNode(d.InProgress.LevelState));
+                if (d.InProgress.Aids > 0)
+                {
+                    play.Set("aids", JsonNode.FromInt(d.InProgress.Aids)); // D-070 [P]: falta con 0
+                }
+
                 node.Set("in_progress", play);
+            }
+
+            if (d.Share != null)
+            {
+                // D-070 [P]: lo que comparte «Compartir» del último Reto ganado; falta hasta la primera victoria.
+                JsonNode share = JsonNode.NewObject();
+                share.Set("date", JsonNode.FromString(d.Share.Date));
+                share.Set("band", JsonNode.FromInt(d.Share.Band));
+                share.Set("pours", JsonNode.FromInt(d.Share.Pours));
+                share.Set("aids", JsonNode.FromInt(d.Share.Aids));
+                share.Set("streak", JsonNode.FromInt(d.Share.Streak));
+                share.Set("tints", IntList(d.Share.Tints));
+                node.Set("share", share);
             }
 
             return node;
@@ -1027,7 +1045,25 @@ namespace AF.Save
                     ?? throw new FormatException("daily_challenge.in_progress.id falta o es null.");
                 JsonNode? state = Section(play, "level_state");
                 inProgress.LevelState = state == null ? new LevelStateData() : ReadLevelState(state);
+                inProgress.Aids = Math.Max(0, TolerantInt(play, "aids", 0)); // D-070 [P]: no es economía, sin corrupción
                 d.InProgress = inProgress;
+            }
+
+            // share (D-070 [P]): no es economía. Un bloque que no vale (sin date, de otro tipo) se descarta sin corrupción.
+            JsonNode? shareNode = TolerantSection(node, "share");
+            string? shareDate = shareNode == null ? null : TolerantString(shareNode, "date");
+            if (shareNode != null && !string.IsNullOrEmpty(shareDate))
+            {
+                var share = new DailyShareData
+                {
+                    Date = shareDate!,
+                    Band = Math.Max(0, TolerantInt(shareNode, "band", 0)),
+                    Pours = Math.Max(0, TolerantInt(shareNode, "pours", 0)),
+                    Aids = Math.Max(0, TolerantInt(shareNode, "aids", 0)),
+                    Streak = Math.Max(0, TolerantInt(shareNode, "streak", 0)),
+                };
+                TolerantIntList(shareNode, "tints", share.Tints);
+                d.Share = share;
             }
 
             return d;

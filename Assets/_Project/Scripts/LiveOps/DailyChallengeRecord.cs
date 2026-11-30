@@ -62,10 +62,16 @@ namespace AF.LiveOps
         /// <summary><c>level_state</c>: estado de la partida con el formato de 04 §10.1 (lo escribe la partida, R8).</summary>
         public LevelStateData State { get; set; } = new LevelStateData();
 
+        /// <summary>
+        /// <c>aids</c> [P] (D-070): ayudas (comodines) usadas en el intento en curso; vuelve a 0 al reintentar. Sale en el texto de
+        /// «Compartir» y se guarda con la partida para que reanudar no la pierda.
+        /// </summary>
+        public int Aids { get; set; }
+
         /// <summary>Copia independiente (también de <see cref="State"/>).</summary>
         public DailyPlayInProgress Clone()
         {
-            return new DailyPlayInProgress { DateKey = DateKey, Band = Band, BoardId = BoardId, State = CopyState(State) };
+            return new DailyPlayInProgress { DateKey = DateKey, Band = Band, BoardId = BoardId, State = CopyState(State), Aids = Aids };
         }
 
         // Mismos campos que AF.GameFlow.LevelStateSnapshot.Copy (GameFlow no es visible desde aquí);
@@ -86,6 +92,39 @@ namespace AF.LiveOps
                 Stuck = state.Stuck,
             };
             copy.RevealedCuias.AddRange(state.RevealedCuias);
+            return copy;
+        }
+    }
+
+    /// <summary>
+    /// Resultado del Reto ganado que se comparte (D-070; bloque <c>share</c> [P] del registro): la fecha y la banda del tablero,
+    /// los vertidos, las ayudas, la racha tras el cobro y los tintes de la fila de colores. Sin datos personales (13+).
+    /// </summary>
+    public sealed class DailyShareSummary
+    {
+        /// <summary><c>date</c>: fecha del Reto ganado, <c>yyyy-MM-dd</c> (la de inicio de la partida, R-Q3).</summary>
+        public string DateKey { get; set; } = "";
+
+        /// <summary><c>band</c>: banda 1-3 del tablero.</summary>
+        public int Band { get; set; }
+
+        /// <summary><c>pours</c>: vertidos que quedaron en el tablero ganado.</summary>
+        public int Pours { get; set; }
+
+        /// <summary><c>aids</c>: ayudas usadas en el intento ganado.</summary>
+        public int Aids { get; set; }
+
+        /// <summary><c>streak</c>: <c>streak_days</c> tras el cobro de esa victoria.</summary>
+        public int StreakDays { get; set; }
+
+        /// <summary><c>tints</c>: tintes distintos del tablero, en orden de aparición.</summary>
+        public List<int> Tints { get; } = new List<int>();
+
+        /// <summary>Copia independiente.</summary>
+        public DailyShareSummary Clone()
+        {
+            var copy = new DailyShareSummary { DateKey = DateKey, Band = Band, Pours = Pours, Aids = Aids, StreakDays = StreakDays };
+            copy.Tints.AddRange(Tints);
             return copy;
         }
     }
@@ -185,6 +224,12 @@ namespace AF.LiveOps
         /// <summary><c>in_progress</c> [P] (R-Q4): partida en curso, o null.</summary>
         public DailyPlayInProgress? InProgress { get; set; }
 
+        /// <summary>
+        /// <c>share</c> [P] (D-070): lo que comparte «Compartir» del último Reto ganado, o null. Se guarda al ganar para que el
+        /// texto sea el mismo al reabrir el día sellado desde la tarjeta o tras reanudar la app.
+        /// </summary>
+        public DailyShareSummary? LastShare { get; set; }
+
         /// <summary>La fecha <paramref name="dateKey"/> tiene el premio pendiente de validar.</summary>
         public bool IsPending(string dateKey)
         {
@@ -224,6 +269,7 @@ namespace AF.LiveOps
                 LastClaimedDate = LastClaimedDate,
                 StampsMonth = StampsMonth,
                 InProgress = InProgress?.Clone(),
+                LastShare = LastShare?.Clone(),
             };
             copy.PendingClaims.AddRange(PendingClaims);
             copy.OfflineClaims.AddRange(OfflineClaims);
