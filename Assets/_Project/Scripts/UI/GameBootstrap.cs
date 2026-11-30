@@ -1498,6 +1498,25 @@ namespace AF.UI
 #endif
         }
 
+        /// <summary>Tests: veces que una reconstrucción por idioma recogió la escena anterior (<see cref="CollectBeforeRebuild"/>).</summary>
+        internal static int RebuildCollections { get; private set; }
+
+        /// <summary>
+        /// Observación 8 de la prueba del 2026-11-30 (1.2): con cada cambio de idioma, <c>mono_heap_mib</c> subía (68 → 100 → 116 MiB).
+        /// No es una fuga: tras un GC completo, las escenas anteriores no quedan vivas y el montón usado no crece
+        /// (<c>LanguageMemoryTests</c>). Es el pico: la escena nueva se construía mientras el GC incremental aún no había recogido la
+        /// anterior, el montón crecía para que cupieran las dos y con IL2CPP el reservado nunca baja. Con la anterior ya destruida
+        /// (la recarga es síncrona) y antes de asignar nada de la nueva, un GC completo deja ese espacio libre para reutilizarlo. Es
+        /// un momento de carga que el jugador pidió (cambiar de idioma), no un fotograma de juego.
+        /// </summary>
+        private static void CollectBeforeRebuild()
+        {
+            RebuildCollections++;
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+        }
+
         /// <inheritdoc />
         public void OnAppScreenChanged(AppScreen screen)
         {
@@ -1643,6 +1662,11 @@ namespace AF.UI
         // por los tests: BootSplash.EnabledOverride) no hay ningún yield: todo ocurre en esta llamada, como antes.
         private IEnumerator Start()
         {
+            if (s_rebuildToLobby)
+            {
+                CollectBeforeRebuild(); // observación 8 de la prueba del 2026-11-30: la escena anterior, recogida antes de construir la nueva
+            }
+
             AF.Presentation.PixelBuffers.BeginPooling(); // memoria (2026-10-26): los lienzos del arranque comparten búferes hasta EndPooling
             SetUpCapture(); // modo de captura (D-066 E1; GameBootstrap.Capture.cs): solo en desarrollo, antes de leer el perfil
             _bootInProgress = true; // hasta ResumeBackend(false): la reanudación de OnApplicationPause espera (GameBootstrap.BootSteps.cs)
