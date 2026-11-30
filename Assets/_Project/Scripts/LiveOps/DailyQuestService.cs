@@ -54,8 +54,12 @@ namespace AF.LiveOps
     /// la cartera (<see cref="Wallet"/>) y el reloj local (<see cref="IClock"/>). Sin motor ni servidor.
     /// <para>
     /// El avance (<see cref="Record"/>, <see cref="RecordPour"/>, <see cref="RecordCampaignWin"/>) no reserva memoria y solo escribe
-    /// el bloque <c>daily_quests</c> del perfil en memoria: lo lleva a disco el guardado del nivel que sigue (tras cada vertido y en
-    /// la victoria, 02 R8). Solo guarda por su cuenta cuando un encargo se completa. Los cobros guardan con la cartera.
+    /// el bloque <c>daily_quests</c> del perfil en memoria. <see cref="RecordPour"/> nunca guarda: lo llama la vista en mitad de un
+    /// vertido, antes del guardado del nivel que lo sigue (<c>PersistState</c> o, si el vertido gana, el <c>level_state</c> borrado
+    /// en el lote de la victoria; 02 R8), que guarda el perfil entero con <c>daily_quests</c>. <see cref="Record"/> y
+    /// <see cref="RecordCampaignWin"/> guardan cuando un encargo se completa. Los cobros guardan con la cartera. Todo guardado
+    /// propio es tolerante (<see cref="ProfileStoreExtensions.TrySave"/>): si falla, el cambio sigue en memoria y sale con el
+    /// siguiente guardado del perfil, como en <see cref="Wallet"/>.
     /// </para>
     /// </summary>
     public sealed class DailyQuestService
@@ -77,6 +81,9 @@ namespace AF.LiveOps
         /// <summary>Guardados propios del servicio (un encargo completado o un cobro; diagnóstico y tests).</summary>
         public int Saves { get; private set; }
 
+        /// <summary>El último guardado propio falló: el cambio sigue en memoria y sale con el siguiente guardado del perfil.</summary>
+        public bool PendingSave { get; private set; }
+
         public DailyQuestSnapshot Peek(int maxLevel)
         {
             string today = _clock.LocalDateKey();
@@ -92,6 +99,11 @@ namespace AF.LiveOps
         /// <summary>Avanza los encargos de <paramref name="kind"/>. Devuelve si cambió algún progreso.</summary>
         public bool Record(int maxLevel, DailyQuestKind kind, int amount = 1)
         {
+            return Record(maxLevel, kind, amount, saveOnComplete: true);
+        }
+
+        private bool Record(int maxLevel, DailyQuestKind kind, int amount, bool saveOnComplete)
+        {
             string today = _clock.LocalDateKey();
             Load();
             bool rolled = DailyQuestRules.Roll(_rec, today, maxLevel);
@@ -101,7 +113,7 @@ namespace AF.LiveOps
                 Store();
             }
 
-            if (completed)
+            if (completed && saveOnComplete)
             {
                 Save();
             }
@@ -109,13 +121,17 @@ namespace AF.LiveOps
             return changed;
         }
 
-        /// <summary>Un vertido de la campaña con <paramref name="seals"/> cuias selladas: <c>MakePours</c> y <c>SealCuias</c>.</summary>
+        /// <summary>
+        /// Un vertido de la campaña con <paramref name="seals"/> cuias selladas: <c>MakePours</c> y <c>SealCuias</c>. No guarda,
+        /// ni al completar un encargo: el guardado del nivel que sigue al vertido lleva el perfil entero (02 R8), y una escritura
+        /// síncrona aquí, fuera del lote, podría esperar al escritor o lanzar en mitad del vertido.
+        /// </summary>
         public bool RecordPour(int maxLevel, int seals)
         {
-            bool changed = Record(maxLevel, DailyQuestKind.MakePours, 1);
+            bool changed = Record(maxLevel, DailyQuestKind.MakePours, 1, saveOnComplete: false);
             if (seals > 0)
             {
-                changed |= Record(maxLevel, DailyQuestKind.SealCuias, seals);
+                changed |= Record(maxLevel, DailyQuestKind.SealCuias, seals, saveOnComplete: false);
             }
 
             return changed;
@@ -173,10 +189,12 @@ namespace AF.LiveOps
             return bag;
         }
 
+        // Guardado tolerante, como Wallet.TrySave: IOException, UnauthorizedAccessException e InvalidOperationException dejan el
+        // cambio en memoria (PendingSave) para el siguiente guardado del perfil.
         private void Save()
         {
             Saves++;
-            _store.Save(_profile);
+            PendingSave = !_store.TrySave(_profile);
         }
 
         // Copia daily_quests del perfil en el registro reutilizado, sin reservar memoria.

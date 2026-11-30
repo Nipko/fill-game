@@ -2,6 +2,7 @@
 using System;
 using AF.Core.Session;
 using AF.Economy;
+using AF.Save;
 
 namespace AF.LiveOps
 {
@@ -73,8 +74,8 @@ namespace AF.LiveOps
 
     /// <summary>
     /// Reglas puras y deterministas de «Encargos de TiTino» (T9): 3 objetivos cortos por fecha local y tramo, sin servidor.
-    /// Cada encargo paga 30 semillas y completar los 3 entrega la Bolsita de TiTino: +1 Morpho o +3 Marea, según el hash FNV-1a
-    /// de la fecha (bit 0), no según el día par o impar.
+    /// Cada encargo paga <see cref="QuestRewardSeeds"/> semillas (20, D-071) y completar los 3 entrega la Bolsita de TiTino: +1
+    /// Morpho o +3 Marea, según el hash FNV-1a de la fecha (bit 0), no según el día par o impar.
     /// <para>
     /// El día de los encargos es el más reciente que se ha visto (<see cref="Roll"/>): una fecha posterior empieza un día nuevo y
     /// una anterior (el reloj del teléfono hacia atrás) no cambia nada, como la Bitácora (<see cref="LoginCalendarRules"/>): así
@@ -112,7 +113,8 @@ namespace AF.LiveOps
             }
 
             uint hash = Fnv1a(dateKey);
-            bool high = maxLevel >= 40;
+            int tier = DailyQuestsData.QuestTier(maxLevel); // el tramo, con la fusión de la nube (CloudMerge)
+            bool high = tier == 2;
             switch (index)
             {
                 case 0:
@@ -122,7 +124,7 @@ namespace AF.LiveOps
                 case 1:
                     return new DailyQuestDef(DailyQuestKind.WinLevels, high ? 3 : 2, QuestRewardSeeds);
                 case 2:
-                    return maxLevel >= 10 && ((hash >> 1) & 1u) == 0u
+                    return tier >= 1 && ((hash >> 1) & 1u) == 0u
                         ? new DailyQuestDef(DailyQuestKind.PlayDailyChallenge, 1, QuestRewardSeeds)
                         : new DailyQuestDef(DailyQuestKind.CleanWin, 1, QuestRewardSeeds);
                 default:

@@ -212,6 +212,7 @@ namespace AF.GameFlow
             ClearSelection();
             using (Saves())
             {
+                bool fromStock = _wallet.Stock.Has(BoosterKind.ExtraCuia); // como ExtraCuiaBooster.Pay
                 TransactionResult paid = ExtraCuiaBooster.Pay(_wallet);
                 if (!paid.IsApplied)
                 {
@@ -219,6 +220,11 @@ namespace AF.GameFlow
                 }
 
                 int index = InstallAddedCuia(rebuilt, AddedCuiaKind.Extra);
+                if (fromStock)
+                {
+                    _attempt.ExtraCuiaPaidFromStock(); // el regalo de Capi del 8 no rompe la victoria limpia (T9)
+                }
+
                 _listener.OnCuiaAdded(index, AddedCuiaKind.Extra);
                 PersistState(); // el cobro y la cuia añadida, en la misma escritura del perfil
                 return paid;

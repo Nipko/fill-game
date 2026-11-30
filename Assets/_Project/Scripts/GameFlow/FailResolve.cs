@@ -95,6 +95,19 @@ namespace AF.GameFlow
         public bool ExtraCuiaGifted { get; internal set; }
 
         /// <summary>
+        /// La unidad de Cuia extra que regaló Capi en este nivel sigue sin gastarse (se pone con el regalo y se quita con la primera
+        /// Cuia extra pagada del stock en el nivel). Solo en memoria: al reabrir la app vale false.
+        /// </summary>
+        public bool ExtraCuiaGiftPending { get; internal set; }
+
+        /// <summary>
+        /// Cuias de <see cref="Added"/> que pagó el regalo de Capi (0 o 1): un regalo del tutorial no rompe la victoria sin comodines
+        /// de los Encargos (T9 [P]). Dura como <see cref="Added"/> (persiste al reiniciar); al reabrir la app vuelve a 0 y la cuia
+        /// cuenta como comodín, porque <c>level_state</c> no guarda con qué se pagó.
+        /// </summary>
+        public int GiftedExtraCuias { get; private set; }
+
+        /// <summary>
         /// Ya se regaló la Luciérnaga del estreno de Aguas turbias en este nivel (04 §2.5: una vez; marca <c>l</c> de
         /// <c>level_state.history</c>). Dura como <see cref="ExtraCuiaGifted"/>: también al salir al inicio y volver a entrar.
         /// </summary>
@@ -120,11 +133,13 @@ namespace AF.GameFlow
                 FailsLevel = 0;
                 ReliefIndex = -1;
                 ExtraCuiaGifted = false;
+                ExtraCuiaGiftPending = false;
                 RevealGifted = false;
                 HintGifted = false;
             }
 
             _added.Clear();
+            GiftedExtraCuias = 0;
             UndoGiftUsed = false;
         }
 
@@ -138,6 +153,16 @@ namespace AF.GameFlow
         internal void AddCuia(AddedCuiaKind kind)
         {
             _added.Add(kind);
+        }
+
+        // La Cuia extra recién añadida se pagó con una unidad del stock: si el regalo de Capi seguía sin gastarse, es él.
+        internal void ExtraCuiaPaidFromStock()
+        {
+            if (ExtraCuiaGiftPending)
+            {
+                ExtraCuiaGiftPending = false;
+                GiftedExtraCuias++;
+            }
         }
 
         /// <summary>
@@ -154,6 +179,8 @@ namespace AF.GameFlow
             ExtraCuiaGifted = extraCuiaGifted;
             RevealGifted = revealGifted;
             HintGifted = hintGifted;
+            ExtraCuiaGiftPending = false;
+            GiftedExtraCuias = 0;
             _added.Clear();
             if (added != null)
             {

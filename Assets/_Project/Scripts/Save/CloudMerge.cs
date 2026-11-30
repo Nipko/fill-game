@@ -459,8 +459,9 @@ namespace AF.Save
             merged.Entitlements.CanoeOrnamentEquipped ??= other.Entitlements.CanoeOrnamentEquipped;
             merged.Entitlements.SealLidEquipped ??= other.Entitlements.SealLidEquipped;
 
-            // T9 [P]: daily_quests. Con el mismo día, «o» de lo cobrado (claimed_mask y bonus_claimed: nunca se cobra dos veces en dos
-            // teléfonos) y el máximo del avance por posición; con días distintos, el más reciente entero.
+            // T9 [P]: daily_quests. Con el mismo día y el mismo tramo (los mismos encargos), «o» de lo cobrado (claimed_mask y
+            // bonus_claimed: nunca se cobra dos veces en dos teléfonos) y el máximo del avance por posición; con el mismo día y otro
+            // tramo, el bloque del ganador (salvo bonus_claimed, que no va por posición); con días distintos, el más reciente entero.
             MergeDailyQuests(merged, other.DailyQuests);
 
             // D-056 [P] (avatares.md §4.1): unión de los desbloqueados y los vistos, «o» en chosen y la elección más reciente.
@@ -531,8 +532,16 @@ namespace AF.Save
                 return;
             }
 
-            mine!.ClaimedMask |= theirs.ClaimedMask;
-            mine.BonusClaimed = mine.BonusClaimed || theirs.BonusClaimed;
+            mine!.BonusClaimed = mine.BonusClaimed || theirs.BonusClaimed;
+            if (mine.StartLevel >= 0 && theirs.StartLevel >= 0
+                && DailyQuestsData.QuestTier(mine.StartLevel) != DailyQuestsData.QuestTier(theirs.StartLevel))
+            {
+                // Otro tramo, otros encargos en alguna posición (CleanWin en uno y el Reto en el otro): sumar por posición mezclaría
+                // encargos distintos. Se queda el del ganador (merged ya es su copia).
+                return;
+            }
+
+            mine.ClaimedMask |= theirs.ClaimedMask;
             mine.StartLevel = mine.StartLevel >= 0 ? mine.StartLevel : theirs.StartLevel;
             for (int i = 0; i < theirs.Progress.Count; i++)
             {

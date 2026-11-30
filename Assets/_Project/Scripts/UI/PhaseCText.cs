@@ -17,12 +17,9 @@ namespace AF.UI
             public const string CraftLidVitoria = "craft_lid_vitoria_regia";
             public const string CraftLidMarajoara = "craft_lid_marajoara";
             public const string CraftLidCarved = "craft_lid_carved_wood";
-            // Sin uso desde el 2026-11-29 (los marcos salieron de Artesanías y el podio de la Liga no se paga): sus filas
-            // siguen en strings.csv, que es de otro carril; se quitan juntas al integrar.
             public const string ExpeditionButton = "expedition_button";
             public const string ExpeditionTitle = "expedition_title";
             public const string ExpeditionFauna = "expedition_fauna";
-
 
             public const string QuestButton = "quest_button";
             public const string QuestTitle = "quest_title";
