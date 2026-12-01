@@ -17,7 +17,9 @@ namespace AF.Tests.EditMode
 
         private static string PluginDir => Path.Combine(Application.dataPath, "_Project", "Plugins", "Android", "AfBackupRules.androidlib");
 
-        private static string Read(params string[] parts) => File.ReadAllText(Path.Combine(PluginDir, Path.Combine(parts))).Replace("\r\n", "\n");
+        // Sin los comentarios XML, que explican las reglas con las mismas palabras que se buscan.
+        private static string Read(params string[] parts) =>
+            Regex.Replace(File.ReadAllText(Path.Combine(PluginDir, Path.Combine(parts))).Replace("\r\n", "\n"), "<!--.*?-->", string.Empty, RegexOptions.Singleline);
 
         [Test]
         public void Plugin_IsResourcesOnly_WithoutCodeOrPermissions()
