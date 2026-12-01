@@ -58,9 +58,13 @@
          android:maxAspectRatio o minAspectRatio. El vertical de los telefonos lo pone el codigo (AfSplashHold y
          AF.UI.OrientationPolicy). Sin la actividad de Unity en el manifiesto (autotest), no se comprueba.
       6 quinquies. Copia de seguridad de Android (D-072): <application> lleva android:fullBackupContent (Android 8-11) y
-         android:dataExtractionRules (Android 12+), las reglas del plugin propio AfBackupRules.androidlib que excluyen los
-         ajustes de Firebase, y no lleva android:allowBackup=false (el progreso viaja con la copia; la edad y el consentimiento
-         se vuelven a pedir al restaurar).
+         android:dataExtractionRules (Android 12+), las reglas del plugin propio AfBackupRules.androidlib, y no lleva
+         android:allowBackup=false (el progreso viaja con la copia; la edad y el consentimiento se vuelven a pedir al restaurar).
+         Anadido de D-072 del 2026-11-30 (tope de 25 MB de la copia automatica): las reglas son una lista blanca. Se leen del
+         artefacto (APK: aapt2 dump resources y dump xmltree; AAB: el XML compilado en protobuf de base/res/xml/) y cada
+         seccion (<full-backup-content>, <cloud-backup> y <device-transfer>) lleva exactamente los <include> de profile.json y
+         profile.bak (dominios external y file) y de <package>.v2.playerprefs.xml (sharedpref), sin ningun <exclude>. Las
+         genera en cada build AF.EditorTools.AndroidBackupRules con el applicationId del build.
       7. IL2CPP ARM64 (.claude/rules/ci.md): las bibliotecas nativas del artefacto (lib/<abi>/ en el APK,
          base/lib/<abi>/ en el AAB) son solo de arm64-v8a y entre ellas esta libil2cpp.so.
 
@@ -154,6 +158,7 @@ function New-Model {
         AllowBackup   = ''        # 6 quinquies (D-072)
         FullBackup    = ''
         DataRules     = ''
+        BackupRules   = $null     # 6 quinquies: @{ Full = [...]; Data = [...] } con 'seccion/elemento dominio ruta'; $null = sin leer
         HasApplication = $false
         Abis           = $null    # ABI con bibliotecas nativas; $null = sin comprobar (autotest de solo manifiesto)
         HasIl2cpp      = $false
@@ -325,6 +330,182 @@ function Get-ZipEntryNames([string]$File) {
 # aapt2 imprime un booleano como true o, compilado, como 0xffffffff (4294967295 tras convertirlo).
 function Test-True([string]$Value) { return $Value -in @('true', '1', '-1', '4294967295') }
 
+# --- 6 quinquies: reglas de la copia (anadido de D-072 del 2026-11-30) ----------------------------
+$BackupProfileFiles = @('profile.json', 'profile.bak')
+$BackupProfileDomains = @('external', 'file')
+
+# Las reglas que se esperan en cada seccion para un package: el perfil y PlayerPrefs, nada mas.
+function Get-ExpectedBackupRules([string]$Pkg) {
+    $r = [System.Collections.Generic.List[string]]::new()
+    foreach ($d in $BackupProfileDomains) { foreach ($f in $BackupProfileFiles) { $r.Add("include $d $f") } }
+    $r.Add("include sharedpref $Pkg.v2.playerprefs.xml")
+    return [string[]]$r.ToArray()
+}
+
+# 'seccion/elemento dominio ruta' por cada <include> o <exclude> de una lista de elementos (Name, Parent, Attrs).
+function Format-RuleList($Elements) {
+    $rules = [System.Collections.Generic.List[string]]::new()
+    foreach ($e in $Elements) {
+        if ($e.Name -notin @('include', 'exclude')) { continue }
+        $rules.Add("$($e.Parent)/$($e.Name) $($e.Attrs['domain']) $($e.Attrs['path'])")
+    }
+    return , $rules
+}
+
+# Reglas de "aapt2 dump xmltree" de un XML de reglas (APK).
+function ConvertFrom-RulesTree([string]$Text) {
+    $stack = [System.Collections.Generic.List[object]]::new()
+    $all = [System.Collections.Generic.List[object]]::new()
+    foreach ($raw in ($Text -split "`r?`n")) {
+        if (-not $raw.Trim()) { continue }
+        $indent = $raw.Length - $raw.TrimStart().Length
+        $line = $raw.Trim()
+        if ($line -match '^E: (?<name>[\w\-\.]+)') {
+            while ($stack.Count -gt 0 -and $stack[$stack.Count - 1].Indent -ge $indent) { $stack.RemoveAt($stack.Count - 1) }
+            $parent = if ($stack.Count -gt 0) { $stack[$stack.Count - 1].Name } else { '' }
+            $el = [pscustomobject]@{ Indent = $indent; Name = $Matches['name']; Parent = $parent; Attrs = @{} }
+            $stack.Add($el); $all.Add($el)
+            continue
+        }
+        if ($line -notmatch '^A: (?:\S*:)?(?<name>[A-Za-z][\w\-]*)(?:\(0x[0-9a-fA-F]+\))?="(?<val>[^"]*)"') { continue }
+        for ($i = $stack.Count - 1; $i -ge 0; $i--) { if ($stack[$i].Indent -lt $indent) { $stack[$i].Attrs[$Matches['name']] = $Matches['val']; break } }
+    }
+    return , (Format-RuleList $all)
+}
+
+# XML compilado en protobuf de un AAB (aapt2 Resources.proto: XmlNode.element = 1; XmlElement.name = 3, attribute = 4,
+# child = 5; XmlAttribute.name = 2, value = 3).
+function Read-ProtoVarint([byte[]]$B, [ref]$Pos) {
+    [uint64]$v = 0; $shift = 0
+    while ($true) {
+        if ($Pos.Value -ge $B.Length) { throw 'varint truncado' }
+        $byte = $B[$Pos.Value]; $Pos.Value++
+        $v = $v -bor ([uint64]($byte -band 0x7F) -shl $shift)
+        if (($byte -band 0x80) -eq 0) { return $v }
+        $shift += 7
+        if ($shift -gt 63) { throw 'varint demasiado largo' }
+    }
+}
+
+# Campos de longitud delimitada de un mensaje: @{ F = numero; S = inicio; L = longitud } (los demas tipos se saltan).
+function Read-ProtoFields([byte[]]$B, [int]$Start, [int]$Len) {
+    $fields = [System.Collections.Generic.List[object]]::new()
+    $pos = $Start; $end = $Start + $Len
+    while ($pos -lt $end) {
+        $key = Read-ProtoVarint $B ([ref]$pos)
+        $f = [int]($key -shr 3); $w = [int]($key -band 7)
+        switch ($w) {
+            0 { [void](Read-ProtoVarint $B ([ref]$pos)) }
+            1 { $pos += 8 }
+            2 {
+                $l = [int](Read-ProtoVarint $B ([ref]$pos))
+                if ($pos + $l -gt $end) { throw 'campo truncado' }
+                $fields.Add(@{ F = $f; S = $pos; L = $l }); $pos += $l
+            }
+            5 { $pos += 4 }
+            default { throw "tipo de campo protobuf $w no admitido" }
+        }
+    }
+    if ($pos -ne $end) { throw 'mensaje truncado' }
+    return , $fields
+}
+
+function ConvertFrom-RulesProto([byte[]]$Bytes) {
+    $all = [System.Collections.Generic.List[object]]::new()
+    $utf8 = [System.Text.Encoding]::UTF8
+    $queue = [System.Collections.Generic.Queue[object]]::new()
+    $queue.Enqueue(@{ S = 0; L = $Bytes.Length; Parent = '' })
+    while ($queue.Count -gt 0) {
+        $node = $queue.Dequeue()
+        foreach ($nf in (Read-ProtoFields $Bytes $node.S $node.L)) {
+            if ($nf.F -ne 1) { continue }   # XmlNode.element
+            $name = ''; $attrs = @{}; $children = [System.Collections.Generic.List[object]]::new()
+            foreach ($ef in (Read-ProtoFields $Bytes $nf.S $nf.L)) {
+                switch ($ef.F) {
+                    3 { $name = $utf8.GetString($Bytes, $ef.S, $ef.L) }
+                    4 {
+                        $an = ''; $av = ''
+                        foreach ($af in (Read-ProtoFields $Bytes $ef.S $ef.L)) {
+                            if ($af.F -eq 2) { $an = $utf8.GetString($Bytes, $af.S, $af.L) }
+                            if ($af.F -eq 3) { $av = $utf8.GetString($Bytes, $af.S, $af.L) }
+                        }
+                        $attrs[$an] = $av
+                    }
+                    5 { $children.Add($ef) }
+                }
+            }
+            $all.Add([pscustomobject]@{ Name = $name; Parent = $node.Parent; Attrs = $attrs })
+            foreach ($c in $children) { $queue.Enqueue(@{ S = $c.S; L = $c.L; Parent = $name }) }
+        }
+    }
+    return , (Format-RuleList $all)
+}
+
+# Fallos de las reglas de la copia frente a la lista blanca de un package.
+function Test-BackupRules($Rules, [string]$Pkg) {
+    $fail = [System.Collections.Generic.List[string]]::new()
+    $want = @(Get-ExpectedBackupRules $Pkg | Sort-Object)
+    $sets = @(
+        @{ Key = 'Full'; Sections = @('full-backup-content'); Label = 'fullBackupContent' }
+        @{ Key = 'Data'; Sections = @('cloud-backup', 'device-transfer'); Label = 'dataExtractionRules' }
+    )
+    foreach ($set in $sets) {
+        $list = $Rules[$set.Key]
+        if ($null -eq $list) { $fail.Add("copia de seguridad: no se pudieron leer las reglas de $($set.Label) (D-072)"); continue }
+        foreach ($sec in $set.Sections) {
+            $got = @($list | Where-Object { $_.StartsWith("$sec/", [System.StringComparison]::Ordinal) } | ForEach-Object { $_.Substring($sec.Length + 1) } | Sort-Object)
+            if (($got -join '|') -ne ($want -join '|')) {
+                $fail.Add("copia de seguridad: <$sec> no es la lista blanca de D-072 (tope de 25 MB): tiene [$($got -join '; ')], se esperaba [$($want -join '; ')]")
+            }
+        }
+        foreach ($r in $list) {
+            $inSection = $false
+            foreach ($sec in $set.Sections) { if ($r.StartsWith("$sec/", [System.StringComparison]::Ordinal)) { $inSection = $true } }
+            if (-not $inSection) { $fail.Add("copia de seguridad: regla fuera de su seccion en $($set.Label): $r") }
+        }
+    }
+    return , $fail
+}
+
+# Lee las reglas de un APK: aapt2 dump resources da el archivo de cada recurso (@0x7f.. o @xml/nombre) y dump xmltree, su arbol.
+function Get-ApkBackupRules([string]$Tool, [string]$Apk, $M) {
+    $res = & $Tool dump resources $Apk 2>&1 | ForEach-Object { "$_" }
+    if ($LASTEXITCODE -ne 0) { return @{ Full = $null; Data = $null } }
+    $files = @{}
+    $current = @()
+    foreach ($line in $res) {
+        if ($line -match '^\s*resource (?<id>0x[0-9a-fA-F]+) (?<name>\S+)') { $current = @("@$($Matches['id'].ToLowerInvariant())", "@$($Matches['name'])"); continue }
+        if ($current.Count -gt 0 -and $line -match '\(file\) (?<path>\S+)') { foreach ($k in $current) { $files[$k] = $Matches['path'] }; $current = @() }
+    }
+    $out = @{}
+    foreach ($pair in @(@('Full', "$($M.FullBackup)"), @('Data', "$($M.DataRules)"))) {
+        $ref = $pair[1].ToLowerInvariant()
+        $out[$pair[0]] = $null
+        if (-not $files.ContainsKey($ref)) { continue }
+        $tree = & $Tool dump xmltree --file $files[$ref] $Apk 2>&1 | ForEach-Object { "$_" }
+        if ($LASTEXITCODE -eq 0) { $out[$pair[0]] = ConvertFrom-RulesTree ($tree -join "`n") }
+    }
+    return $out
+}
+
+# Lee las reglas de un AAB: @xml/nombre del manifiesto -> base/res/xml/nombre.xml (protobuf).
+function Get-AabBackupRules([string]$Aab, $M) {
+    $out = @{ Full = $null; Data = $null }
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($Aab)
+    try {
+        foreach ($pair in @(@('Full', "$($M.FullBackup)"), @('Data', "$($M.DataRules)"))) {
+            if ($pair[1] -notmatch '^@xml/(?<n>[\w\.]+)$') { continue }
+            $entry = $zip.GetEntry("base/res/xml/$($Matches['n']).xml")
+            if (-not $entry) { continue }
+            $ms = [System.IO.MemoryStream]::new()
+            $st = $entry.Open(); try { $st.CopyTo($ms) } finally { $st.Dispose() }
+            try { $out[$pair[0]] = ConvertFrom-RulesProto $ms.ToArray() } catch { $out[$pair[0]] = $null }
+        }
+    }
+    finally { $zip.Dispose() }
+    return $out
+}
+
 # Devuelve @{ Failures = [...]; Notes = [...] } para un modelo y un perfil.
 function Test-Manifest($M, [string]$Prof, [int]$Target, [int]$Min, [string[]]$ExtraAllowed, [bool]$NeedBilling, [bool]$NeedBack) {
     $fail = [System.Collections.Generic.List[string]]::new()
@@ -386,6 +567,7 @@ function Test-Manifest($M, [string]$Prof, [int]$Target, [int]$Min, [string[]]$Ex
         if ("$($M.AllowBackup)" -ne '' -and -not (Test-True "$($M.AllowBackup)")) { $fail.Add("copia de seguridad: allowBackup=$($M.AllowBackup) (D-072: el progreso viaja con la copia)") }
         if ("$($M.FullBackup)" -eq '') { $fail.Add('copia de seguridad: sin android:fullBackupContent (D-072, AfBackupRules.androidlib)') }
         if ("$($M.DataRules)" -eq '') { $fail.Add('copia de seguridad: sin android:dataExtractionRules (D-072, AfBackupRules.androidlib)') }
+        if ($null -ne $M.BackupRules) { foreach ($x in (Test-BackupRules $M.BackupRules $pkg)) { $fail.Add($x) } }
     }
 
     if ($null -ne $M.UnityActivity) {
@@ -414,6 +596,79 @@ function Test-Manifest($M, [string]$Prof, [int]$Target, [int]$Min, [string[]]$Ex
     else { $note.Add("NOTA: retroceso predictivo desactivado (enableOnBackInvokedCallback='$($M.BackCallback)'; 08 sec. 13.1 #4 pendiente).") }
 
     return @{ Failures = $fail; Notes = $note }
+}
+
+# Arbol de aapt2 de unas reglas: $Sections = @{ seccion = @(@('include', 'dominio', 'ruta'), ...) } (o la raiz sola).
+function New-RulesTreeText([string]$Root, [string[]]$Sections, $Rules) {
+    $t = [System.Text.StringBuilder]::new()
+    [void]$t.Append("E: $Root (line=4)`n")
+    $emit = {
+        param([string]$Pad)
+        $n = 0
+        foreach ($r in $Rules) {
+            $n++
+            [void]$t.Append("${Pad}E: $($r[0]) (line=$n)`n")
+            [void]$t.Append("${Pad}  A: domain=`"$($r[1])`" (Raw: `"$($r[1])`")`n")
+            [void]$t.Append("${Pad}  A: path=`"$($r[2])`" (Raw: `"$($r[2])`")`n")
+        }
+    }
+    if ($Sections.Count -eq 0) { & $emit '    ' }
+    foreach ($sec in $Sections) { [void]$t.Append("    E: $sec (line=5)`n"); & $emit '        ' }
+    return $t.ToString()
+}
+
+# Las mismas reglas en el protobuf de un AAB (XmlNode.element = 1; XmlElement.name = 3, attribute = 4, child = 5;
+# XmlAttribute.name = 2, value = 3), con una posicion de fuente (XmlNode.source = 3, varint dentro) para ejercitar los saltos.
+function New-RulesProto([string]$Root, [string[]]$Sections, $Rules) {
+    $utf8 = [System.Text.Encoding]::UTF8
+    function Get-Varint([int]$V) { $o = [System.Collections.Generic.List[byte]]::new(); do { $b = $V -band 0x7F; $V = $V -shr 7; if ($V -gt 0) { $b = $b -bor 0x80 }; $o.Add([byte]$b) } while ($V -gt 0); return , $o.ToArray() }
+    function Get-Field([int]$F, [byte[]]$Data) { return , [byte[]]((Get-Varint (($F -shl 3) -bor 2)) + (Get-Varint $Data.Length) + $Data) }
+    function Get-Node([string]$Name, $Attrs, $Kids) {
+        [byte[]]$el = Get-Field 3 $utf8.GetBytes($Name)
+        foreach ($a in $Attrs) { $el += Get-Field 4 ([byte[]]((Get-Field 2 $utf8.GetBytes($a[0])) + (Get-Field 3 $utf8.GetBytes($a[1])))) }
+        foreach ($k in $Kids) { $el += Get-Field 5 $k }
+        return , [byte[]]((Get-Field 1 $el) + (Get-Field 3 ([byte[]](0x08, 0x05))))
+    }
+    $leaves = @(foreach ($r in $Rules) { $attrs = @(@('domain', $r[1]), @('path', $r[2])); , (Get-Node $r[0] $attrs @()) })
+    $kids = if ($Sections.Count -eq 0) { $leaves } else { @(foreach ($sec in $Sections) { , (Get-Node $sec @() $leaves) }) }
+    return , (Get-Node $Root @() $kids)
+}
+
+function Invoke-BackupRulesSelfTest {
+    $pkg = 'com.amazonfill.dev'
+    $ok = @(@('include', 'external', 'profile.json'), @('include', 'external', 'profile.bak'), @('include', 'file', 'profile.json'),
+        @('include', 'file', 'profile.bak'), @('include', 'sharedpref', "$pkg.v2.playerprefs.xml"))
+    $old = @(@('exclude', 'sharedpref', 'com.google.android.gms.measurement.prefs.xml'), @('exclude', 'sharedpref', 'com.google.firebase.crashlytics.xml'))
+    $data = @('cloud-backup', 'device-transfer')
+    $tree = { param($Rules, $DataRules = $null) @{ Full = ConvertFrom-RulesTree (New-RulesTreeText 'full-backup-content' @() $Rules); Data = ConvertFrom-RulesTree (New-RulesTreeText 'data-extraction-rules' $data ($(if ($null -ne $DataRules) { $DataRules } else { $Rules }))) } }
+    $proto = { param($Rules) @{ Full = ConvertFrom-RulesProto (New-RulesProto 'full-backup-content' @() $Rules); Data = ConvertFrom-RulesProto (New-RulesProto 'data-extraction-rules' $data $Rules) } }
+    $cases = @(
+        @{ Name = 'copia aapt2: lista blanca (D-072)';                  Rules = (& $tree $ok); Pkg = $pkg; Fails = 0 }
+        @{ Name = 'copia aapt2: reglas viejas de solo exclusiones';      Rules = (& $tree $old); Pkg = $pkg; Fails = 3 }
+        @{ Name = 'copia aapt2: lista blanca con un exclude de mas';    Rules = (& $tree ($ok + , $old[0])); Pkg = $pkg; Fails = 3 }
+        @{ Name = 'copia aapt2: include de root de mas en la nube';      Rules = (& $tree $ok ($ok + , @('include', 'root', '.'))); Pkg = $pkg; Fails = 2 }
+        @{ Name = 'copia aapt2: PlayerPrefs de otro applicationId';      Rules = (& $tree $ok); Pkg = 'com.estudio.juego'; Fails = 3 }
+        @{ Name = 'copia aapt2: sin el perfil en external';              Rules = (& $tree @($ok | Where-Object { $_[1] -ne 'external' })); Pkg = $pkg; Fails = 3 }
+        @{ Name = 'copia: reglas ilegibles';                             Rules = @{ Full = $null; Data = $null }; Pkg = $pkg; Fails = 2 }
+        @{ Name = 'copia protobuf (AAB): lista blanca';                  Rules = (& $proto $ok); Pkg = $pkg; Fails = 0 }
+        @{ Name = 'copia protobuf (AAB): reglas viejas';                 Rules = (& $proto $old); Pkg = $pkg; Fails = 3 }
+    )
+    $bad = 0
+    foreach ($c in $cases) {
+        $n = (Test-BackupRules $c.Rules $c.Pkg).Count
+        if ($n -eq $c.Fails) { Write-Output "[OK]    $($c.Name) ($n fallos)" }
+        else { $bad++; Write-Output "[FALLA] $($c.Name): $n fallos, esperados $($c.Fails): $((Test-BackupRules $c.Rules $c.Pkg) -join '; ')" }
+    }
+    # Por Test-Manifest: con las reglas leidas, la lista blanca no falla y las viejas si.
+    $n = 1
+    $okTreeModel = ConvertFrom-ManifestXml ('<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="' + $pkg + '"><uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/><application android:appCategory="0" android:fullBackupContent="@xml/af_backup_rules" android:dataExtractionRules="@xml/af_data_extraction_rules"/></manifest>')
+    $okTreeModel.BackupRules = & $tree $ok
+    $f0 = (Test-Manifest $okTreeModel 'dev' 36 26 @() $false $false).Failures.Count
+    $okTreeModel.BackupRules = & $tree $old
+    $f1 = (Test-Manifest $okTreeModel 'dev' 36 26 @() $false $false).Failures.Count
+    if ($f1 - $f0 -eq 3) { Write-Output '[OK]    Test-Manifest aplica la lista blanca de la copia (D-072)' }
+    else { $bad++; Write-Output "[FALLA] Test-Manifest con las reglas de la copia: $f0 y $f1 fallos" }
+    return @{ Bad = $bad; Count = $cases.Count + $n }
 }
 
 function Invoke-SelfTest {
@@ -566,7 +821,12 @@ N: android=http://schemas.android.com/apk/res/android (line=2)
     $r = Test-Manifest (ConvertFrom-Aapt2Tree $okTree.Replace('"android.permission.VIBRATE"', '"' + $BillingPermission + '"')) 'dev' 36 26 @() $false $false
     if (($r.Failures | Where-Object { $_ -like '*lista blanca*' }) -or -not ($r.Failures | Where-Object { $_ -like 'Play Billing*' })) { $bad++; Write-Output "[FALLA] BILLING (D-040) fuera de la lista blanca o sin exigir la version de Play Billing: $($r.Failures -join '; ')" }
     else { Write-Output '[OK]    BILLING (D-040) en la lista blanca; la version de Play Billing se sigue exigiendo' }
-    $total = $cases.Count + 3
+    # 6 quinquies, anadido de D-072 del 2026-11-30: las reglas de la copia son la lista blanca (aapt2 y protobuf).
+    $bkOut = @(Invoke-BackupRulesSelfTest)   # las lineas [OK]/[FALLA] y, al final, @{ Bad; Count }
+    $bk = $bkOut[-1]
+    $bkOut | Select-Object -SkipLast 1 | ForEach-Object { Write-Output $_ }
+    $bad += $bk.Bad
+    $total = $cases.Count + 3 + $bk.Count
     if ($bad -gt 0) { Stop-WithCode 1 "AUTOTEST: $bad de $total casos fallan." }
     Write-Output "AUTOTEST OK: $total casos."
     exit 0
@@ -662,6 +922,8 @@ foreach ($f in $files) {
         if ($LASTEXITCODE -ne 0) { Stop-WithCode 3 ("ERROR: bundletool dump manifest fallo con $LASTEXITCODE`n" + (($out | Select-Object -Last 10) -join "`n")) }
         try { $model = ConvertFrom-ManifestXml ($out -join "`n") }
         catch { Stop-WithCode 2 "ERROR: manifiesto ilegible en '$($f.FullName)': $($_.Exception.Message)" }
+        try { $model.BackupRules = Get-AabBackupRules $f.FullName $model }
+        catch { Stop-WithCode 2 "ERROR: no se pueden leer las reglas de la copia de '$($f.FullName)': $($_.Exception.Message)" }
     }
     else {
         $tool = Find-Aapt2
@@ -670,6 +932,7 @@ foreach ($f in $files) {
         if ($LASTEXITCODE -ne 0) { Stop-WithCode 3 ("ERROR: aapt2 dump xmltree fallo con $LASTEXITCODE`n" + (($out | Select-Object -Last 10) -join "`n")) }
         try { $model = ConvertFrom-Aapt2Tree ($out -join "`n") }
         catch { Stop-WithCode 2 "ERROR: manifiesto ilegible en '$($f.FullName)': $($_.Exception.Message)" }
+        $model.BackupRules = Get-ApkBackupRules $tool $f.FullName $model
     }
 
     try { Set-NativeInfo $model (Get-ZipEntryNames $f.FullName) }
@@ -684,6 +947,9 @@ foreach ($f in $files) {
         ((@($model.Permissions | Select-Object -Unique)) -join ','))
     foreach ($x in $r.Failures) { Write-Output "  FALLO: $x" }
     foreach ($x in $r.Notes) { Write-Output "  $x" }
+    if ($null -ne $model.BackupRules -and $null -ne $model.BackupRules['Data']) {
+        Write-Output "  Copia (D-072, lista blanca): $((@($model.BackupRules['Data']) | Where-Object { $_.StartsWith('cloud-backup/') }) -join '; ')"
+    }
 }
 
 if ($failed) { Stop-WithCode 1 'FALLA: algun manifiesto no cumple la compuerta (GDD 08 sec. 12.1 y 13.1).' }

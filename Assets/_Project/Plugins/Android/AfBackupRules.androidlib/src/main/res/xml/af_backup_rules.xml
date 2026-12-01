@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- D-072, Android 8-11 (android:fullBackupContent). Sin <include>: todo lo demas se copia como hasta ahora (profile.json,
-     PlayerPrefs con af_install_marked). Fuera, los ajustes de Firebase que guardan si la analitica y Crashlytics recogen. -->
-<full-backup-content>
-    <exclude domain="sharedpref" path="com.google.android.gms.measurement.prefs.xml" />
-    <exclude domain="sharedpref" path="com.google.firebase.crashlytics.xml" />
-</full-backup-content>
