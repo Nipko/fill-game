@@ -58,6 +58,32 @@ namespace AF.Ads.Tests
         }
 
         [Test]
+        public void Dispose_ReleasesThePort_AndNeverTouchesTheSdkAgain()
+        {
+            // Observación 3 de la prueba de la 1.2.1: al irse la escena, el SDK (que guarda en Java las llamadas de vuelta de los
+            // anuncios cargados) ya no llega al proveedor ni, por él, a la escena.
+            var rig = new Rig();
+            rig.Decide(AgeBand.Adult, true);
+            rig.Port.Raise(GmaAdKind.Rewarded, GmaAdEvent.Loaded);
+            Assert.That(rig.Port.Listener, Is.SameAs(rig.Google));
+
+            rig.Google.Dispose();
+            rig.Google.Dispose(); // dos veces, sin efecto
+
+            Assert.That(rig.Google.Disposed, Is.True);
+            Assert.That(rig.Port.Disposals, Is.EqualTo(1), "el puerto se suelta una vez (destruye los anuncios cargados)");
+            Assert.That(rig.Port.Listener, Is.Null, "el SDK ya no llega al proveedor");
+            int calls = rig.Port.Calls.Count;
+            int pumps = rig.Port.Pumps;
+            rig.Google.Tick();
+            rig.Google.OnResume();
+            rig.Consent.Apply(FlagsFor(AgeBand.Adult, true));
+            Assert.That(rig.Port.Calls.Count, Is.EqualTo(calls), "ni una llamada más al SDK");
+            Assert.That(rig.Port.Pumps, Is.EqualTo(pumps));
+            Assert.That(rig.Port.Listener, Is.Null);
+        }
+
+        [Test]
         public void BeforeConsent_TheSdkIsNeverTouched()
         {
             var rig = new Rig();

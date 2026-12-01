@@ -32,6 +32,18 @@ namespace AF.UI
             _adTicker?.Tick();
         }
 
+        /// <summary>
+        /// La escena se va (recarga por idioma o por borrar la cuenta): el proveedor de Google suelta su puerto, que destruye los
+        /// anuncios cargados (observación 3 de la prueba de la 1.2.1). El plugin guarda en Java las llamadas de vuelta de cada anuncio
+        /// y, por ellas, el proveedor, cuyas funciones leen esta escena (<c>_rcConfigs</c>, el perfil): sin esto, cada cambio de
+        /// idioma dejaba viva la escena anterior entera (unos 16 MiB del montón gestionado por cambio en el teléfono).
+        /// </summary>
+        private void DisposeAds()
+        {
+            (_adTicker as IDisposable)?.Dispose();
+            _adTicker = null;
+        }
+
         /// <summary>La app vuelve de segundo plano: se suelta un anuncio que se quedó sin su cierre (y se reintenta UMP si no resolvió).</summary>
         private void ResumeAds()
         {

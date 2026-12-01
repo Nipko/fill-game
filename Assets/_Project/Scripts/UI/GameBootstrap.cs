@@ -1508,6 +1508,12 @@ namespace AF.UI
         /// anterior, el montón crecía para que cupieran las dos y con IL2CPP el reservado nunca baja. Con la anterior ya destruida
         /// (la recarga es síncrona) y antes de asignar nada de la nueva, un GC completo deja ese espacio libre para reutilizarlo. Es
         /// un momento de carga que el jugador pidió (cambiar de idioma), no un fotograma de juego.
+        /// <para>
+        /// Observación 3 de la prueba de la 1.2.1: en el teléfono seguía subiendo 16 MiB por cambio, sin tope, y esa sí era una fuga:
+        /// el plugin de Google guardaba en Java el proveedor de anuncios de cada escena (y por él la escena entera). Ahora la escena lo
+        /// suelta al irse (<see cref="DisposeAds"/>): con 8 cambios, el montón se queda en 66-69 MiB y lo vivo tras este GC, en
+        /// 27-32 MiB. La sonda <c>AF_PERF mem</c> en <c>rebuild</c> lo mide aquí, con <see cref="OldScenesAlive"/>.
+        /// </para>
         /// </summary>
         private static void CollectBeforeRebuild()
         {
@@ -1515,6 +1521,57 @@ namespace AF.UI
             GC.Collect();
             GC.WaitForPendingFinalizers();
             GC.Collect();
+            OldScenesAlive = CountOldScenesAlive();
+            // AF_PERF mem en «rebuild» (desarrollo): el montón usado aquí, tras el GC y antes de construir nada, es lo que sobrevive
+            // de las escenas anteriores; old_scenes_alive, cuántos GameBootstrap destruidos siguen alcanzables (observación 3 de la
+            // prueba de la 1.2.1: con los anuncios de Google sin soltar eran todos).
+            DevProbe.Mem("rebuild", 0, DevProbe.Enabled
+                ? "\"rebuilds\":" + RebuildCollections.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + ",\"old_scenes_alive\":" + OldScenesAlive.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : null);
+        }
+
+        // Los GameBootstrap destruidos de este proceso, con referencias débiles (como mucho OldScenesTracked): tras el GC de la
+        // reconstrucción ninguno debe seguir vivo. Lo mira la sonda de desarrollo y lo comprueban los tests.
+        private const int OldScenesTracked = 16;
+        private static readonly List<WeakReference> s_oldScenes = new List<WeakReference>(OldScenesTracked);
+
+        /// <summary>
+        /// GameBootstrap destruidos que seguían alcanzables tras el GC de la última reconstrucción por idioma (0 si nada retiene las
+        /// escenas anteriores; observación 3 de la prueba de la 1.2.1).
+        /// </summary>
+        internal static int OldScenesAlive { get; private set; }
+
+        private static void TrackDestroyedScene(GameBootstrap boot)
+        {
+            for (int i = s_oldScenes.Count - 1; i >= 0; i--)
+            {
+                if (!s_oldScenes[i].IsAlive)
+                {
+                    s_oldScenes.RemoveAt(i);
+                }
+            }
+
+            if (s_oldScenes.Count >= OldScenesTracked)
+            {
+                s_oldScenes.RemoveAt(0);
+            }
+
+            s_oldScenes.Add(new WeakReference(boot));
+        }
+
+        private static int CountOldScenesAlive()
+        {
+            int alive = 0;
+            for (int i = 0; i < s_oldScenes.Count; i++)
+            {
+                if (s_oldScenes[i].IsAlive)
+                {
+                    alive++;
+                }
+            }
+
+            return alive;
         }
 
         /// <inheritdoc />
@@ -2782,6 +2839,8 @@ namespace AF.UI
             PersistNow("destruir la escena");
             ClearA11y(); // B9: TalkBack no se queda con los nodos de esta escena (recarga por idioma o por borrar la cuenta)
             DisposeBilling(); // D-040: la tienda de Play de esta escena suelta su conexión con Play (GameBootstrap.Backend.cs)
+            DisposeAds(); // observación 3 de la prueba de la 1.2.1: los anuncios de Google no retienen la escena (GameBootstrap.Ads.cs)
+            TrackDestroyedScene(this);
             _avatarScreen?.ReleaseFrameArt(); // Q-M6: los marcos de las celdas de «Tu avatar» (DontSave) no sobreviven a la escena
 
             // Si la escena se va con el Mapa abierto (una recarga, RebuildUi), su Close no llega: el intervalo de pintado es global

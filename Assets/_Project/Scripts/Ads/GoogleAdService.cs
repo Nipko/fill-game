@@ -227,10 +227,13 @@ namespace AF.Ads
     /// (sin backend) no se fija nada ni hay nonce: la recompensa sigue como hoy, solo provisional. <see cref="AdOutcome.Rewarded"/>
     /// es la concesión provisional; la confirma el servidor (<c>restoreLedger</c>).</item>
     /// <item><b>Ingresos:</b> cada <c>OnAdPaid</c> sale por <see cref="Impression"/> (<c>ad_impression</c> con <c>ad_platform</c> = AdMob).</item>
+    /// <item><b>Al irse la escena</b> (<see cref="Dispose"/>; observación 3 de la prueba de la 1.2.1): suelta el puerto, que destruye
+    /// los anuncios cargados. Si no, el SDK guarda en Java las llamadas de vuelta de cada anuncio cargado y, por ellas, toda la escena
+    /// anterior seguía viva tras cada cambio de idioma.</item>
     /// </list>
     /// Las reglas de cadencia y topes siguen en <see cref="AdPolicy"/>. Hilo principal.
     /// </summary>
-    public sealed class GoogleAdService : IAdService, IAdConsentTarget, IAdImpressionSource, IGmaListener, IAdTicker
+    public sealed class GoogleAdService : IAdService, IAdConsentTarget, IAdImpressionSource, IGmaListener, IAdTicker, IDisposable
     {
         /// <summary>Margen para una recompensa que llega después del cierre [P] (el orden de los avisos no está garantizado).</summary>
         public static readonly TimeSpan RewardGrace = TimeSpan.FromSeconds(1.5);
@@ -314,6 +317,11 @@ namespace AF.Ads
         public void ApplyConsent(AdConsentSettings settings)
         {
             Consent = settings ?? throw new ArgumentNullException(nameof(settings));
+            if (Disposed)
+            {
+                return; // la escena ya se fue: ni una llamada más al SDK
+            }
+
             _allowed = settings.MayInitialize;
             if (!settings.MayInitialize)
             {
@@ -540,9 +548,41 @@ namespace AF.Ads
                 adSource, placement, valueMicros / 1_000_000.0, string.IsNullOrEmpty(currency) ? "USD" : currency, AdImpression.PlatformAdMob));
         }
 
+        /// <summary>El servicio se soltó (<see cref="Dispose"/>): no vuelve a tocar el SDK.</summary>
+        public bool Disposed { get; private set; }
+
+        /// <summary>
+        /// La escena se va (<c>GameBootstrap.OnDestroy</c>; observación 3 de la prueba de la 1.2.1): deja de ser el oyente del puerto,
+        /// olvida el anuncio pendiente y quién escucha las impresiones, y suelta el puerto (si es <see cref="IDisposable"/>), que
+        /// destruye los anuncios cargados. Las llamadas de vuelta que el SDK guarda en Java ya no llegan a nada de la escena.
+        /// </summary>
+        public void Dispose()
+        {
+            if (Disposed)
+            {
+                return;
+            }
+
+            Disposed = true;
+            _allowed = false;
+            _pending = null;
+            Impression = null;
+            if (ReferenceEquals(_port.Listener, this))
+            {
+                _port.Listener = null;
+            }
+
+            (_port as IDisposable)?.Dispose();
+        }
+
         /// <inheritdoc />
         public void OnResume()
         {
+            if (Disposed)
+            {
+                return;
+            }
+
             if (_pending != null)
             {
                 _resumedAt = _clock.UtcNow;
@@ -561,6 +601,11 @@ namespace AF.Ads
         /// </summary>
         public void Tick()
         {
+            if (Disposed)
+            {
+                return;
+            }
+
             _port.Pump();
             if (_pending == null)
             {
