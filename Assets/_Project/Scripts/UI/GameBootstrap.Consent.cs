@@ -101,6 +101,7 @@ namespace AF.UI
             AdProviderOverride = null; // D-042: el proveedor de anuncios de los tests
             TrackingPortOverride = null; // M3: el aviso de rastreo de iOS de los tests (GameBootstrap.Tracking.cs)
             ResetAgeSignals(); // T-L3: Play Age Signals de los tests (GameBootstrap.AgeSignals.cs)
+            ResetBackupRestoreOverrides(); // D-072: la marca de instalación y el borrado de UMP de los tests
         }
 
         // false con la banda <13 guardada (StartsDataServicesAtBoot): el arranque no enciende Crashlytics, no descarga Remote Config,

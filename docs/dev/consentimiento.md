@@ -84,6 +84,7 @@ Bloque B12 de `docs/dev/plan-tanda5.md` §4, con las decisiones Q-T3 (a) y Q-T4 
 - Con la edad o el consentimiento pendientes, o con el bloqueo, la sesión no cuenta y no se programan avisos locales al pasar a segundo plano (`ConsentHoldsSession`; su gancho, en `GameBootstrap.Sessions.cs`, va en `B12-ui.diff`). La sesión del arranque en frío (`stats.sessions`) sí se cuenta antes de la pantalla de edad [P].
 - La sonda `AF_STATE consent` escribe `npa` como lo recibe el proveedor de anuncios y añade `ump`.
 - Al subir `consent_text_version` se vuelven a pedir las finalidades, no la edad [P] (Q-B12-2). Mientras tanto, todo sigue apagado.
+- **Copia de seguridad de Android (D-072):** el perfil viaja con la copia (el progreso se conserva), pero si llega a una instalación nueva (sin la marca de `noBackupFilesDir` de `GameBootstrap.BackupRestore.cs`) se borran `profile.consent` y el consentimiento de UMP, y se vuelven a pedir la edad y el consentimiento, también con la banda <13 guardada. Los ajustes de Firebase que guardan si la analítica y Crashlytics recogen no viajan (`AfBackupRules.androidlib`).
 
 ### 1.6 Compras de 13-17 (Q-T4 (a))
 

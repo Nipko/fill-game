@@ -5694,3 +5694,27 @@ Encargo: el dueño pidió avanzar con lo recomendado para la 1.1, y Q-M6 (a) ya 
   - desplegar la pila web para `/r` (con `-c packageName`) y publicar en Firebase las claves `ui_share_daily_enabled` y `ui_share_daily_url`;
   - adónde manda `/r` en iOS cuando haya ficha del App Store;
   - si se muestra «Compartir» a menores de 13 (hoy sin filtro por edad).
+
+## D-072 · La copia de seguridad de Android conserva el progreso y vuelve a pedir la edad y el consentimiento (1.2)
+
+- **Fecha:** 2026-11-30.
+- **Origen:** observación 1 de `docs/dev/traspaso/pruebas-telefono-2026-11-30-1.2.md`: el manifiesto no declara `android:allowBackup` (vale `true`) y, al reinstalar, Android restauraba el perfil entero, con la edad y el consentimiento, sin volver a preguntarlos.
+- **Estado:** recomendada, aceptada por el dueño el 2026-11-30 («corrijamos todo»).
+- **Qué se decide:**
+  - **la copia de Android sigue encendida:** el progreso, la cartera y lo demás del perfil se restauran al reinstalar o al cambiar de teléfono (el jugador no pierde su avance);
+  - **la edad declarada y el consentimiento no valen tras una restauración:** son del dispositivo (08 §7), como ya hace la nube (Q-B12-8 (a), `CloudMerge`). Se borran `profile.consent` y el consentimiento de UMP (`ConsentInformation.Reset()`), y la pantalla de edad y la de consentimiento salen otra vez antes de jugar; el progreso se queda.
+- **Cómo se detecta (`AF.Platform.BackupRestorePolicy`, `AF.UI.AndroidInstallMarker`, `GameBootstrap.BackupRestore.cs`):** una marca en `Context.getNoBackupFilesDir()`, que ni la copia automática ni la transferencia entre teléfonos llevan, y un flag `af_install_marked` en `PlayerPrefs`, que sí viaja. Sin la marca y con el flag, el perfil llegó por la copia. Sin los dos (perfiles de la 1.2 o anteriores), cuenta como copia solo si el paquete se instaló de cero y no se actualizó (`firstInstallTime` = `lastUpdateTime`): quien actualiza desde la 1.2 conserva su decisión. Con el perfil en solo lectura no se escribe la marca y se repite en el arranque siguiente.
+- **Por qué se detecta y no se excluye `profile.json` de la copia:**
+  - la edad y el consentimiento viven en `profile.json` junto al progreso; sacarlos a otro archivo cambiaría el formato del perfil, su firma y la fusión con la nube, con migración;
+  - el consentimiento de UMP está en las `SharedPreferences` por defecto, cuyo nombre lleva el `applicationId`, que no puede ir en el código (regla 6 de `CLAUDE.md`): por eso se borra con `ConsentInformation.Reset()`;
+  - una sola fuente de verdad (el perfil) sigue mandando.
+- **Ajustes de Firebase fuera de la copia (recomendada, aceptada por el dueño el 2026-11-30):** el plugin propio `AfBackupRules.androidlib` (solo recursos y manifiesto, sin código, dependencias ni permisos) pone `android:fullBackupContent` (Android 8-11) y `android:dataExtractionRules` (Android 12+, en la nube y entre teléfonos) en `<application>`. Excluye solo dos `shared_prefs` sin el `applicationId` en el nombre, confirmados en las cadenas del `dev.apk`: `com.google.android.gms.measurement.prefs.xml` (Firebase Analytics, con la recogida encendida o apagada) y `com.google.firebase.crashlytics.xml` (Crashlytics, ídem). Sin `<include>`: todo lo demás (el perfil y `PlayerPrefs`, con `af_install_marked`) sigue viajando, y `allowBackup` sigue sin declararse (vale `true`). `ci/check-manifest.ps1` (6 quinquies) exige las dos reglas y falla con `allowBackup=false`.
+- **Consecuencias:**
+  - **banda &lt;13 (consecuencia aceptada por el dueño el 2026-11-30):** con la banda &lt;13 guardada, una restauración también vuelve a preguntar la edad, como una instalación nueva sin copia y coherente con Q-B12-3 (a) (08 §7 «en cualquier arranque posterior» se refiere a la misma instalación);
+  - `account_code` y el `hmac` de la firma restaurados se quedan como están, a propósito: D-072 solo decide la edad, el consentimiento y los ajustes de Firebase;
+  - el país de la cuenta de Play guardado (`af_play_account_country`) se restaura y se vuelve a leer de Play al conectar;
+  - en iOS no cambia nada (sin marca: `Available` false).
+- **Límites que no se detectan (aceptados):**
+  - un perfil anterior a la marca (1.2 o antes) que Play restaura y actualiza antes de abrirlo: `lastUpdateTime` ya es mayor que `firstInstallTime` y cuenta como actualización;
+  - una restauración sobre una instalación que ya existe (`bmgr restore`, algún Smart Switch): la marca de `noBackupFilesDir` sigue ahí.
+- **Pendiente:** comprobarlo en el teléfono con `adb uninstall` + `adb install` y la copia automática encendida (la edad sale otra vez y el progreso sigue).

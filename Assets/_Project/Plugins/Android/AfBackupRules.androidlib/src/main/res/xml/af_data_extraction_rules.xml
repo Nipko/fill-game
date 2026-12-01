@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- D-072, Android 12+ (android:dataExtractionRules): las mismas exclusiones que af_backup_rules.xml en la copia en la nube y en
+     la transferencia entre telefonos. Sin <include>: todo lo demas se copia. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="com.google.android.gms.measurement.prefs.xml" />
+        <exclude domain="sharedpref" path="com.google.firebase.crashlytics.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="com.google.android.gms.measurement.prefs.xml" />
+        <exclude domain="sharedpref" path="com.google.firebase.crashlytics.xml" />
+    </device-transfer>
+</data-extraction-rules>
