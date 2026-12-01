@@ -12,8 +12,11 @@ namespace AF.Ads.Google
     /// <see cref="IGmaPort"/> sobre el plugin Google Mobile Ads 11.5.0 (<c>play-services-ads</c> 25.4.0 y UMP 4.0.0; D-049). Solo en un
     /// teléfono Android o en el iPhone (el mismo API de C#; fase M3 de <c>mac-ios.md</c>): el editor y los tests usan <see cref="FakeGmaPort"/>. Los avisos del SDK (que pueden llegar en otro hilo) se
     /// encolan y se entregan en <see cref="Pump"/>, en el hilo principal. Nunca escribe el UID ni los bloques en los logs.
+    /// <see cref="Dispose"/> (al irse la escena; observación 3 de la prueba de la 1.2.1) destruye los anuncios cargados y suelta al
+    /// oyente: el plugin guarda en Java las llamadas de vuelta de cada anuncio (y, con ellas, este puerto), así que sin eso cada cambio
+    /// de idioma dejaba viva la escena anterior entera.
     /// </summary>
-    public sealed class NativeGmaPort : IGmaPort
+    public sealed class NativeGmaPort : IGmaPort, IDisposable
     {
         private readonly GoogleAdUnits _units;
         private readonly Queue<Action> _queue = new Queue<Action>();
@@ -21,6 +24,7 @@ namespace AF.Ads.Google
         private RewardedAd? _rewarded;
         private InterstitialAd? _interstitial;
         private int _queued; // lectura sin candado en Pump: evita entrar en el candado cada fotograma
+        private volatile bool _disposed;
 
         /// <summary>Crea el puerto con <paramref name="units"/>; no toca el SDK hasta la primera llamada.</summary>
         public NativeGmaPort(GoogleAdUnits units)
@@ -114,11 +118,29 @@ namespace AF.Ads.Google
             string unit = _units.For(kind);
             if (kind == GmaAdKind.Rewarded)
             {
-                RewardedAd.Load(unit, request, (ad, error) => Enqueue(() => OnRewardedLoaded(ad, error)));
+                RewardedAd.Load(unit, request, (ad, error) =>
+                {
+                    if (_disposed)
+                    {
+                        ad?.Destroy(); // llegó con la escena ya ida: nadie lo enseñará
+                        return;
+                    }
+
+                    Enqueue(() => OnRewardedLoaded(ad, error));
+                });
             }
             else
             {
-                InterstitialAd.Load(unit, request, (ad, error) => Enqueue(() => OnInterstitialLoaded(ad, error)));
+                InterstitialAd.Load(unit, request, (ad, error) =>
+                {
+                    if (_disposed)
+                    {
+                        ad?.Destroy();
+                        return;
+                    }
+
+                    Enqueue(() => OnInterstitialLoaded(ad, error));
+                });
             }
         }
 
@@ -188,8 +210,47 @@ namespace AF.Ads.Google
             }
         }
 
+        /// <summary>
+        /// La escena se va: sin oyente, sin avisos pendientes y con los anuncios cargados destruidos (el plugin suelta sus llamadas de
+        /// vuelta). Un anuncio que termine de cargar después se destruye al llegar. Hilo principal.
+        /// </summary>
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            Listener = null;
+            lock (_lock)
+            {
+                _queue.Clear();
+                _queued = 0;
+            }
+
+            RewardedAd? rewarded = _rewarded;
+            InterstitialAd? interstitial = _interstitial;
+            _rewarded = null;
+            _interstitial = null;
+            try
+            {
+                rewarded?.Destroy();
+                interstitial?.Destroy();
+            }
+            catch (Exception)
+            {
+                // el plugin ya no está: nada que soltar
+            }
+        }
+
         private void Enqueue(Action action)
         {
+            if (_disposed)
+            {
+                return; // nadie bombea ya la cola: no se guarda nada que retenga la escena
+            }
+
             lock (_lock)
             {
                 _queue.Enqueue(action);

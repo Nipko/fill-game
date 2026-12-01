@@ -1,9 +1,12 @@
 #nullable enable
 using System;
 using System.Collections;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using AF.Ads;
 using AF.Economy;
 using AF.GameFlow;
+using AF.Localization;
 using AF.Platform;
 using AF.Save;
 using AF.UI;
@@ -112,6 +115,95 @@ namespace AF.Tests.PlayMode
             Assert.That(_port.Calls.IndexOf("ump:tfua=true"), Is.InRange(0, init - 1));
             Assert.That(_port.Calls, Does.Contain("load:rewarded:npa=true"), "13-17: npa");
             Assert.That(GameBootstrap.Current!.ConsentAds!.MaxAdContentRating, Is.EqualTo("G"));
+        }
+
+        /// <summary>
+        /// Observación 3 de la prueba de la 1.2.1: en el teléfono, el plugin de Google guarda en Java las llamadas de vuelta de cada
+        /// anuncio cargado y, con ellas, el proveedor de la escena; sin soltarlo, cada cambio de idioma dejaba viva la escena anterior
+        /// entera (+16 MiB del montón gestionado por cambio). Aquí cada arranque crea su puerto y el test los guarda todos, como el
+        /// SDK: al cambiar de idioma, el puerto de la escena anterior se suelta (sin oyente) y ni su proveedor ni su escena siguen vivos.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ChangingLanguage_ReleasesTheAdsOfThePreviousScene()
+        {
+            var sdk = new List<FakeGmaPort>(); // lo que el SDK guarda entre escenas
+            var services = new List<WeakReference>();
+            GameBootstrap.AdProviderOverride = (profile, clock) =>
+            {
+                var port = new FakeGmaPort { AutoConsent = true, AutoInitialize = true, AutoFill = true };
+                sdk.Add(port);
+                var service = new GoogleAdService(port, clock, () => null, () => profile.Progress.NextLevel);
+                services.Add(new WeakReference(service));
+                return service;
+            };
+
+            try
+            {
+                var store = new MemoryProfileStore(ProfileWith(new ConsentRecord(LegalProfiles.Co1581, 1, T0, true, true, AgeBand.Adult)));
+                yield return PlayModeHelpers.LoadAppWithConsent(store);
+                Assert.That(sdk.Count, Is.EqualTo(1));
+                Assert.That(sdk[0].Listener, Is.Not.Null, "con la decisión guardada, el proveedor escucha al SDK");
+                var scenes = new List<WeakReference>();
+
+                foreach (string language in new[] { "en", "pt-BR", "es-419" })
+                {
+                    Track(scenes);
+                    int before = GameBootstrap.Current!.GetInstanceID();
+                    Assert.That(GameBootstrap.Current.ChooseLanguage(language), Is.True, language);
+                    yield return PlayModeHelpers.WaitFor(
+                        () => GameBootstrap.Current != null && GameBootstrap.Current.GetInstanceID() != before
+                            && GameBootstrap.Current.App != null && GameBootstrap.Current.App.Screen != AppScreen.Boot,
+                        "reconstrucción en " + language);
+                    yield return null;
+                }
+
+                Assert.That(sdk.Count, Is.EqualTo(4), "un proveedor por escena");
+                for (int i = 0; i < sdk.Count - 1; i++)
+                {
+                    Assert.That(sdk[i].Disposals, Is.EqualTo(1), "el puerto de la escena " + i + " se suelta al irse la escena");
+                    Assert.That(sdk[i].Listener, Is.Null, "y el SDK ya no llega a su proveedor");
+                }
+
+                Assert.That(sdk[sdk.Count - 1].Disposals, Is.Zero, "el de la escena de ahora sigue");
+                Assert.That(sdk[sdk.Count - 1].Listener, Is.Not.Null);
+
+                Collect();
+                int servicesAlive = 0;
+                for (int i = 0; i < services.Count - 1; i++)
+                {
+                    servicesAlive += services[i].IsAlive ? 1 : 0;
+                }
+
+                int scenesAlive = 0;
+                foreach (WeakReference w in scenes)
+                {
+                    scenesAlive += w.IsAlive ? 1 : 0;
+                }
+
+                // Márgenes del GC conservador de Mono (un puntero suelto en la pila), como en LanguageMemoryTests.
+                Assert.That(servicesAlive, Is.LessThanOrEqualTo(1), "los proveedores de las escenas anteriores no siguen vivos");
+                Assert.That(scenesAlive, Is.LessThanOrEqualTo(1), "ni sus escenas");
+                Assert.That(GameBootstrap.OldScenesAlive, Is.LessThanOrEqualTo(1), "la cuenta de la sonda (AF_PERF mem en «rebuild»)");
+            }
+            finally
+            {
+                GameBootstrap.AdProviderOverride = null;
+                LocSetUpFixture.ConfigureEs419();
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void Track(List<WeakReference> scenes)
+        {
+            scenes.Add(new WeakReference(GameBootstrap.Current!));
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void Collect()
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
         }
     }
 }

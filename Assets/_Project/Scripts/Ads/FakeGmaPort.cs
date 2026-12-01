@@ -9,7 +9,7 @@ namespace AF.Ads
     /// disparar los avisos a mano (<see cref="ResolveConsent"/>, <see cref="CompleteInitialization"/>, <see cref="Raise"/>,
     /// <see cref="RaisePaid"/>) o solos (<see cref="AutoConsent"/>, <see cref="AutoInitialize"/>, <see cref="AutoFill"/>). Sin red ni SDK.
     /// </summary>
-    public sealed class FakeGmaPort : IGmaPort
+    public sealed class FakeGmaPort : IGmaPort, IDisposable
     {
         private readonly bool[] _ready = new bool[2];
 
@@ -149,6 +149,18 @@ namespace AF.Ads
         public void Pump()
         {
             Pumps++;
+        }
+
+        /// <summary>Veces que se soltó el puerto (<see cref="Dispose"/>; la escena se fue).</summary>
+        public int Disposals { get; private set; }
+
+        /// <summary>Como el real (<c>NativeGmaPort.Dispose</c>): sin oyente y sin anuncios cargados.</summary>
+        public void Dispose()
+        {
+            Disposals++;
+            Listener = null;
+            _ready[0] = false;
+            _ready[1] = false;
         }
 
         /// <summary>UMP termina.</summary>
