@@ -109,6 +109,15 @@ namespace AF.UI
         public const float GuideAboveDp = 27f;
 
         /// <summary>
+        /// Con el toldo de palma puesto (Artesanías), el guía que espera encima de la canoa deja al menos este hueco (dp) entre su
+        /// panza y la techumbre (observación 4 de la prueba de la 1.2.1: Rosa se posaba sobre el toldo) [P].
+        /// </summary>
+        public const float GuideCanopyClearDp = 2f;
+
+        /// <summary>Pivote vertical del guía (Rosa y el bufeo): su panza queda a esta fracción de su alto bajo el punto.</summary>
+        public const float GuidePivotY = 0.3f;
+
+        /// <summary>
         /// En la meta (la canoa en la naciente; revisión de FX13), el guía va encima de la canoa a este tanto (dp) del mástil de
         /// popa, hacia la proa [P], para que el mástil y sus banderas no lo tapen.
         /// </summary>
@@ -936,7 +945,7 @@ namespace AF.UI
                     _flagImages[i] = flag;
                 }
 
-                _guide = Piece("Guide", _canoeGear, new Vector2(0.5f, 0.3f));
+                _guide = Piece("Guide", _canoeGear, new Vector2(0.5f, GuidePivotY));
                 _guide.preserveAspect = true;
 
                 // El salto de Rosa en Tarapoto (M4.4), delante de la canoa con su equipo: los lomos de los parientes y Rosa encima.
@@ -2769,8 +2778,10 @@ namespace AF.UI
                 RiverStopRoute? goal = _routes!.Goal;
                 bool atGoal = goal != null && level >= goal.N * RiverStopCatalog.LevelsPerStop;
                 float side = atGoal ? facing * (GuideMastClearDp - (CanoeWidthDp * SternFraction)) : 0f;
-                guideLocal = canoe + new Vector2(side, GuideAboveDp);
-                guideMap = new Vector2(canoeMap.x + (side / dpu), canoeMap.y - (GuideAboveDp / dpu));
+                float above = GuideAboveCanoeDp(_capiRig != null && _capiRig.CanopyShown, _view == MapView.World ? GuideWorldDp : GuideBasinDp,
+                    CanoeHeightDp, CapiScale); // con el toldo, por encima de su techumbre (observación 4 de la prueba de la 1.2.1)
+                guideLocal = canoe + new Vector2(side, above);
+                guideMap = new Vector2(canoeMap.x + (side / dpu), canoeMap.y - (above / dpu));
             }
 
             float dx = guideLocal.x - canoe.x;
@@ -2789,6 +2800,25 @@ namespace AF.UI
             float fh = ProceduralArt.MapFlagHeightDp * CanoeFlagScale;
             mastH = flags > 0 ? (2f * MastPadDp) + (flags * (fh + CanoeFlagGapDp)) : 0f;
             mastFoot = canoe + new Vector2(-facing * CanoeWidthDp * SternFraction, 2f);
+        }
+
+        /// <summary>
+        /// Lo que sube sobre el punto de la canoa el guía que la espera encima (dp): <see cref="GuideAboveDp"/> o, con el toldo de palma
+        /// (<paramref name="canopy"/>), lo bastante para que su panza (el guía de <paramref name="guideWidthDp"/> dp de ancho, con su
+        /// pivote en <see cref="GuidePivotY"/>) quede <see cref="GuideCanopyClearDp"/> por encima de la techumbre
+        /// (<see cref="CapiRigView.CanopyTopDp"/> en la canoa de <paramref name="canoeHeightDp"/> dp, con el rig a
+        /// <paramref name="capiScale"/> y el punto en <see cref="CanoePivotY"/> de su alto). Observación 4 de la prueba de la 1.2.1.
+        /// </summary>
+        internal static float GuideAboveCanoeDp(bool canopy, float guideWidthDp, float canoeHeightDp, float capiScale)
+        {
+            if (!canopy)
+            {
+                return GuideAboveDp;
+            }
+
+            float belly = GuidePivotY * guideWidthDp * ProceduralArt.RosaHeightDp / ProceduralArt.RosaWidthDp;
+            float roof = (CapiRigView.CanopyTopDp * capiScale) - (canoeHeightDp * CanoePivotY);
+            return Mathf.Max(GuideAboveDp, roof + GuideCanopyClearDp + belly);
         }
 
         // Revisión final de FX13: en el tramo de la meta (691-700; las boyas que «Faltan N» invita a contar), el guía que nada por

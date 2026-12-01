@@ -36,6 +36,15 @@ namespace AF.UI
         private static readonly Vector2 SampleTo = new Vector2(12f, 21f);
         private static readonly Vector2 StowedAt = new Vector2(33f, 17f);
 
+        /// <summary>Centro del toldo de palma en la canoa (dp de diseño): va de x = 9 a 51 y de y = 15,5 a 46,5.</summary>
+        public static readonly Vector2 CanopyCenter = new Vector2(30f, 31f);
+
+        /// <summary>Lo más alto de la techumbre del toldo, sobre el fondo de la canoa (dp de diseño): 46,5.</summary>
+        public static float CanopyTopDp => CanopyCenter.y + (ProceduralArt.CanopyHeightDp * 0.5f);
+
+        /// <summary>Id del toldo de palma de Artesanías (T11).</summary>
+        public const string CanopyId = "canoe_palm_canopy";
+
         /// <summary>ID del adorno cosmético equipado para la canoa de Capi (T11, null = sin adorno).</summary>
         public static string? EquippedCanoeOrnamentId { get; set; }
 
@@ -133,6 +142,13 @@ namespace AF.UI
         /// <summary>El adorno cosmético equipado en la canoa está visible (T11).</summary>
         public bool OrnamentShown => _ornament.gameObject.activeSelf;
 
+        /// <summary>
+        /// El toldo de palma se ve en la canoa: el guía que espera encima sube por encima de su techumbre
+        /// (<c>RiverMapScreen.GuideAboveCanoeDp</c>; observación 4 de la prueba de la 1.2.1).
+        /// </summary>
+        public bool CanopyShown => _ornament.gameObject.activeInHierarchy && _ornament.sprite != null
+            && string.Equals(_ornamentId, CanopyId, System.StringComparison.Ordinal);
+
         /// <summary>Enciende o apaga el rig.</summary>
         public void SetActive(bool on)
         {
@@ -200,12 +216,14 @@ namespace AF.UI
 
         private MapCapiArt? _art;
         private ProceduralArt? _uiArt;
+        private string? _ornamentId;
         private Sprite? _miniGlass;
         private Sprite? _miniWater;
 
         private void ApplyOrnament()
         {
             string? id = EquippedCanoeOrnamentId;
+            _ornamentId = id;
             if (_uiArt == null || string.IsNullOrEmpty(id))
             {
                 _ornament.gameObject.SetActive(false);
@@ -229,13 +247,13 @@ namespace AF.UI
                     rt.sizeDelta = new Vector2(11f, 11f);
                     _ornament.gameObject.SetActive(true);
                     break;
-                case "canoe_palm_canopy":
+                case CanopyId:
                     // Observación 7 de la prueba de la 1.2.0 (2026-11-30): antes, un rectángulo verde que no se reconocía. El toldo
                     // de hojas de palma con sus dos varas en la borda, por delante y por detrás de Capi, y la techumbre sobre su
                     // cabeza (ProceduralArt.CanoeCanopy; D-052, por código). Va de x = 9 a 51 y de y = 15,5 a 46,5.
                     _ornament.sprite = _uiArt.CanoeCanopy;
                     _ornament.color = Color.white;
-                    rt.anchoredPosition = new Vector2(30f, 31f);
+                    rt.anchoredPosition = CanopyCenter;
                     rt.sizeDelta = new Vector2(ProceduralArt.CanopyWidthDp, ProceduralArt.CanopyHeightDp);
                     _ornament.gameObject.SetActive(true);
                     break;

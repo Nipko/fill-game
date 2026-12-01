@@ -1,5 +1,6 @@
 #nullable enable
 using AF.Presentation;
+using AF.UI;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -73,6 +74,42 @@ namespace AF.Tests.EditMode
             {
                 pc.Release();
             }
+        }
+
+        [Test]
+        public void TheCanopyTop_IsWhereTheRigPutsIt()
+        {
+            // La techumbre llega a y = 46,5 dp de diseño (el centro en 31 y la mitad de 31 dp de alto): por encima de la canoa de 44.
+            Assert.That(CapiRigView.CanopyTopDp, Is.EqualTo(46.5f).Within(1e-4f));
+            Assert.That(CapiRigView.CanopyTopDp, Is.GreaterThan(ProceduralArt.CapiCanoeDesignHeightDp));
+        }
+
+        // Observación 4 de la prueba de la 1.2.1: el guía que espera encima de la canoa (Rosa o el bufeo) se pintaba sobre la
+        // techumbre. Con el toldo, su panza queda por encima de ella con su margen; sin toldo, donde siempre.
+        [TestCase(RiverMapScreen.GuideWorldDp, ProceduralArt.CapiCanoeDesignHeightDp, 1f, TestName = "GuideClearsTheCanopy_World")]
+        [TestCase(RiverMapScreen.GuideBasinDp, ProceduralArt.MapCanoeHeightDp, ProceduralArt.MapCanoeWidthDp / ProceduralArt.CapiCanoeDesignWidthDp, TestName = "GuideClearsTheCanopy_Basin")]
+        public void TheWaitingGuide_FloatsAboveTheCanopy(float guideWidth, float canoeHeight, float capiScale)
+        {
+            float roof = (CapiRigView.CanopyTopDp * capiScale) - (canoeHeight * RiverMapScreen.CanoePivotY);
+            float belly = RiverMapScreen.GuidePivotY * guideWidth * ProceduralArt.RosaHeightDp / ProceduralArt.RosaWidthDp;
+
+            float above = RiverMapScreen.GuideAboveCanoeDp(true, guideWidth, canoeHeight, capiScale);
+            Assert.That(above - belly, Is.GreaterThanOrEqualTo(roof + RiverMapScreen.GuideCanopyClearDp - 1e-3f), "la panza del guía, sobre la techumbre");
+            Assert.That(above, Is.GreaterThanOrEqualTo(RiverMapScreen.GuideAboveDp), "nunca más abajo que sin toldo");
+            Assert.That(above, Is.LessThan(RiverMapScreen.GuideAboveDp + 15f), "sin irse lejos de la canoa");
+
+            Assert.That(RiverMapScreen.GuideAboveCanoeDp(false, guideWidth, canoeHeight, capiScale), Is.EqualTo(RiverMapScreen.GuideAboveDp), "sin toldo, donde siempre");
+        }
+
+        [Test]
+        public void InTheWorldView_TheGuideRises_OverTheCanopy()
+        {
+            // En la vista Mundo (la canoa de 60 × 44 del Mapa v2) los 27 dp de siempre dejaban a Rosa sobre la techumbre: sube.
+            float roof = CapiRigView.CanopyTopDp - (ProceduralArt.CapiCanoeDesignHeightDp * RiverMapScreen.CanoePivotY);
+            float belly = RiverMapScreen.GuidePivotY * RiverMapScreen.GuideWorldDp * ProceduralArt.RosaHeightDp / ProceduralArt.RosaWidthDp;
+            Assert.That(RiverMapScreen.GuideAboveDp - belly, Is.LessThan(roof), "sin el arreglo, el guía se posaba en el toldo");
+            Assert.That(RiverMapScreen.GuideAboveCanoeDp(true, RiverMapScreen.GuideWorldDp, ProceduralArt.CapiCanoeDesignHeightDp, 1f),
+                Is.GreaterThan(RiverMapScreen.GuideAboveDp));
         }
     }
 }
