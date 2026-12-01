@@ -1,9 +1,10 @@
-// Reglas de la copia de seguridad de Android (D-072). Solo recursos y manifiesto: sin codigo, sin dependencias ni permisos.
-// La copia sigue encendida (el perfil y PlayerPrefs viajan, con el flag af_install_marked) y solo se excluyen los ajustes de
-// Firebase que guardan si la analitica y Crashlytics recogen (shared_prefs sin el applicationId en el nombre): tras una
-// restauracion, la edad y el consentimiento se vuelven a pedir (GameBootstrap.BackupRestore.cs) y esos ajustes no llegan
-// encendidos desde el telefono anterior. fullBackupContent vale hasta Android 11; dataExtractionRules, desde Android 12.
-// Test: AfBackupRulesPluginTests.
+// Reglas de la copia de seguridad de Android (D-072 y su anadido del 2026-11-30). Solo manifiesto: sin codigo, sin dependencias
+// ni permisos. Las reglas son una lista blanca por el tope de 25 MB de la copia automatica: solo viajan el perfil (profile.json y
+// profile.bak) y el archivo de PlayerPrefs (con el flag af_install_marked); las caches de los anuncios, WebView y los SDK, los
+// ajustes de Firebase y el consentimiento de UMP se quedan fuera. El nombre de PlayerPrefs lleva el applicationId (regla 6 de
+// CLAUDE.md: no va en el repositorio), asi que res/xml/af_backup_rules.xml y af_data_extraction_rules.xml los escribe en cada
+// build AF.EditorTools.AndroidBackupRules (IPostGenerateGradleAndroidProject) en la copia de este plugin del proyecto Gradle.
+// fullBackupContent vale hasta Android 11; dataExtractionRules, desde Android 12. Test: AfBackupRulesPluginTests.
 apply plugin: 'com.android.library'
 
 android {
