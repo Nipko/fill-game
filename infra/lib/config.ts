@@ -94,11 +94,14 @@ export interface AfConfig {
 
 /**
  * Bloques recompensados de AdMob por entorno (D-049; `docs/dev/anuncios-admob.md` §3; `GoogleAdUnits` del cliente). No son
- * secretos. Prod: el bloque de producción. Dev: además el bloque recompensado de prueba de Google, para probar el SSV.
+ * secretos. Prod: los bloques de producción. Dev: además el bloque recompensado de prueba de Google, para probar el SSV.
+ * Cambio de cuenta de AdMob (D-073): `1317339022` es «Tintalu Rewarded» de la cuenta de Parallext, LLC
+ * (`pub-6913347222770739`); `1182085615` es el de la cuenta anterior (`pub-2916158449453694`) y se queda mientras haya
+ * jugadores con un build que lo use. Se quita cuando ese build ya no reciba tráfico.
  */
 export const ADMOB_REWARDED_AD_UNITS: Record<EnvName, readonly string[]> = {
-  dev: ['1182085615', '5224354917'],
-  prod: ['1182085615'],
+  dev: ['1317339022', '1182085615', '5224354917'],
+  prod: ['1317339022', '1182085615'],
 };
 
 /** Valores por defecto del proyecto de Firebase por entorno (08, cabecera y §15.3 #2). */

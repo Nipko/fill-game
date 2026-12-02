@@ -122,14 +122,14 @@ namespace AF.Ads
     public sealed class GoogleAdUnits
     {
         /// <summary>App ID de AdMob para Android («Tintalú»; <c>GoogleMobileAdsSettings</c>, lo fija <c>GoogleAdsProjectSetup</c>).</summary>
-        public const string AndroidAppId = "ca-app-pub-2916158449453694~9925643748";
+        public const string AndroidAppId = "ca-app-pub-6913347222770739~2821992381";
 
         /// <summary>Bloque recompensado de producción («Tintalu Rewarded», formato Recompensado; el antiguo <c>2877105387</c> es un
         /// intersticial recompensado y no se carga como <c>RewardedAd</c>: no usar; <c>docs/dev/anuncios-admob.md</c> §3 bis).</summary>
-        public const string ProductionRewarded = "ca-app-pub-2916158449453694/1182085615";
+        public const string ProductionRewarded = "ca-app-pub-6913347222770739/1317339022";
 
         /// <summary>Bloque intersticial de producción.</summary>
-        public const string ProductionInterstitial = "ca-app-pub-2916158449453694/7187673451";
+        public const string ProductionInterstitial = "ca-app-pub-6913347222770739/3835691155";
 
         /// <summary>Bloque recompensado de prueba de Google (Android).</summary>
         public const string TestRewarded = "ca-app-pub-3940256099942544/5224354917";

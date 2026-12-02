@@ -345,10 +345,15 @@ describe('web/site', () => {
     expect(() => renderSite({ indexable: true })).toThrow(/indexable/);
   });
 
-  it('app-ads.txt: solo las líneas activas, AdMob (D-049) y Unity Ads (añadido de D-049 del 2026-10-27), sin comentarios (D-064)', () => {
+  it('app-ads.txt: solo las líneas activas, AdMob (D-049, las dos cuentas por D-073) y Unity Ads (añadido de D-049 del 2026-10-27), sin comentarios (D-064)', () => {
     const ads = site.get('app-ads.txt') ?? '';
     const lines = ads.split('\n').filter((l) => l.trim() !== '');
-    expect(lines).toEqual(['google.com, pub-2916158449453694, DIRECT, f08c47fec0942fa0', 'unity.com, 20067668703382, DIRECT']);
+    // Las dos cuentas de AdMob durante la transición (D-073): la anterior sirve hasta que no quede tráfico de su build.
+    expect(lines).toEqual([
+      'google.com, pub-2916158449453694, DIRECT, f08c47fec0942fa0',
+      'google.com, pub-6913347222770739, DIRECT, f08c47fec0942fa0',
+      'unity.com, 20067668703382, DIRECT',
+    ]);
     expect(ads).not.toMatch(/#|\[\[/);
     expect(ads).not.toMatch(/applovin/i);
   });
