@@ -10,7 +10,7 @@ Fuentes: `infra/` (CDK, `functions/`, `contracts/v1`), `infra/README.md`, `infra
 
 ## 0. Resumen
 
-1. **El cambio de proveedor solo es invisible si la app habla con un nombre nuestro.** Hoy el release lleva fija la URL `https://vsublt4swh.execute-api.sa-east-1.amazonaws.com` (`BackendEndpoints.Prod`). Cada instalación que existe llamará a ese host de AWS para siempre. Por eso el primer paso, se haga o no lo demás, es `api.tintalu.com` en el próximo release. El CDK ya sabe crearlo (`-c domainExtras=api`).
+1. **Primera fase y prioridad del dueño: `api.tintalu.com` en el próximo build** (el AAB de la cuenta de AdMob de Parallext, D-073). El cambio de proveedor solo es invisible si la app habla con un nombre nuestro. Hoy el release lleva fija la URL `https://vsublt4swh.execute-api.sa-east-1.amazonaws.com` (`BackendEndpoints.Prod`) y cada instalación que existe llamará a ese host de AWS para siempre. El CDK ya sabe crear el dominio (`-c domainExtras=api`). Detalle paso a paso en la sección 3.2.
 2. **Las alarmas se pueden bajar de 29 a 4 por entorno** sin perder nada que importe: casi todas repiten lo que ya mide el 5xx de la API. Coste: de unos 4 USD al mes por cuenta a 0 (dentro de la franquicia de 10 métricas), y un correo por incidente en lugar de varios.
 3. **El código está casi listo para salir de Lambda.** Cada función es `createHandler(getDeps)` con dependencias inyectadas. Lo que ata a AWS es concreto: el autorizador JWT de API Gateway, los límites por ruta, Secrets Manager, el Scheduler y, sobre todo, **unas 44 llamadas directas a DynamoDB** (10 transacciones, el GSI `by_uid`, TTL). Ese último punto es casi todo el trabajo.
 4. **Propuesta:** un servidor Node que envuelve los mismos manejadores, el almacenamiento detrás de repositorios (DynamoDB en AWS, Postgres en la Mac mini) y Cloudflare Tunnel delante de la Mac mini. Volver a una nube es levantar el mismo contenedor y restaurar la copia de Postgres. **El contrato `infra/contracts/v1` no cambia.**
@@ -133,15 +133,76 @@ Tres reglas:
 2. **Un solo código de negocio.** Los manejadores no saben si corren en Lambda o en un servidor ni si guardan en DynamoDB o en Postgres.
 3. **El contrato v1 no se toca.** Los tests de contrato (`infra/test`) se ejecutan contra las dos variantes.
 
-### 3.2 Dominio propio y estable (fase 0)
+### 3.2 Fase 0: `api.tintalu.com` en el próximo build (prioridad del dueño)
 
-1. **`api.tintalu.com` en API Gateway ya:** desplegar prod con `-c domainExtras=api` (el CDK ya lo soporta: certificado regional y la salida `ApiDnsRecord` con el CNAME). En Cloudflare, el CNAME de validación de ACM y `api` → el destino de API Gateway, **«Solo DNS»** de momento.
-2. **Cliente:** `BackendEndpoints.Prod` = `https://api.tintalu.com` (y, si se quiere, `Dev` = `https://api-dev.tintalu.com`) en el próximo release. Cambia una constante y sus tests (`BackendSetupTests`).
-3. **AdMob:** la URL del SSV de cada bloque recompensado pasa a `https://api.tintalu.com/v1/ssv`.
-4. **Web:** el origen de `/v1/account/delete-*` en `web-stack.ts` pasa de `execute-api` a `api.tintalu.com`.
-5. **Las versiones viejas** siguen llamando a `execute-api`. Mientras haya instalaciones de la 1.2.2 o anteriores, esa API tiene que responder. Hay dos maneras: dejar la API de AWS viva tal cual (fases 0-2) o, cuando el backend se mude, convertir esa ruta de API Gateway en un **reenvío** (integración HTTP proxy hacia `https://api.tintalu.com/{proxy}`). Es barato y no toca la app. Para retirarla del todo: subir `biz_min_app_version` en Remote Config a la primera versión con el dominio, cuando casi todos hayan actualizado.
+**Prioridad del dueño:** entra en el AAB nuevo de la cuenta de AdMob de Parallext (D-073), que está por salir, aunque la Mac mini tarde. Así cualquier mudanza futura será un cambio de DNS y no una versión nueva de la app. Coincide con la recomendación de la comparación de nubes (PR #4). Esta fase **no depende de nada de las fases 1-5** y no mueve el backend: `api.tintalu.com` apunta a la misma API de AWS de hoy.
 
-¿Por qué no la URL en Remote Config? Porque B7 lo prohíbe con razón: quien controle RC desviaría los tokens de compra. El dominio da la misma flexibilidad sin ese riesgo.
+#### 3.2.1 Dónde lee hoy el cliente la URL
+
+| Quién | De dónde | Valor de hoy |
+|---|---|---|
+| App Android (release) | **Constante compilada:** `BackendEndpoints.Prod` en `Assets/_Project/Scripts/Backend/Unity/BackendSetup.cs` | `https://vsublt4swh.execute-api.sa-east-1.amazonaws.com` |
+| App Android (build de desarrollo) | Constante `BackendEndpoints.Dev` | `https://4tbucfarv9.execute-api.sa-east-1.amazonaws.com` (sin cambio en esta fase: dev no tiene dominio) |
+| App (editor y ensayo `-afRehearsal`) | Ninguna: falso o sin backend | — |
+| Remote Config | **No lleva la URL**, a propósito (B7; 08 §2.2): quien controle Remote Config podría desviar los tokens de compra. Solo `biz_backend_enabled` (corte) y `biz_min_app_version` | — |
+| Web `tintalu.com` (borrado de cuenta) | `/config.json` = `{"deleteEnabled":true,"apiBase":""}`: base vacía, mismo origen. CloudFront reenvía `/v1/account/delete-*` al host `execute-api` (`HttpOrigin` en `infra/lib/web-stack.ts`) | El host `vsublt4swh.execute-api…` por detrás |
+| SSV de AdMob | La consola de AdMob, en cada bloque recompensado | `https://vsublt4swh.execute-api.sa-east-1.amazonaws.com/v1/ssv` |
+
+#### 3.2.2 Qué hace falta en `infra/` (sin cambiar código)
+
+El CDK ya lo soporta: con DNS externo y `-c domainExtras=api`, `AfProdApi` crea (`lib/api-stack.ts`):
+- un **certificado de ACM regional en sa-east-1** para `api.tintalu.com`, validado por DNS sin zona (el CDK no crea registros);
+- un **dominio propio de API Gateway** (`DomainName`, TLS 1.2) con el `ApiMapping` al stage de hoy;
+- las salidas `ApiCertificateArn`, `ApiCertificateValidation` y **`ApiDnsRecord`** (`api.tintalu.com CNAME d-xxxx.execute-api.sa-east-1.amazonaws.com`).
+
+El endpoint `execute-api` **sigue activo** (el stack no lo desactiva): las versiones publicadas y la web siguen funcionando sin tocar nada.
+
+Pasos del dueño (desde `infra/`, con `npm ci` hecho y los **mismos contextos reales del despliegue de prod**: `domain`, `firebaseProjectId=tintalu`, `firebaseAppIds`, `packageName=com.parallext.tintalu`, `alertEmail` y `account`; quitar uno cambia prod):
+
+1. **Revisar:**
+   ```
+   npx cdk diff --all -c env=prod -c account=<prod> -c domain=tintalu.com -c domainExtras=api -c firebaseProjectId=tintalu -c firebaseAppIds=<id> -c packageName=com.parallext.tintalu -c alertEmail=<correo> --profile af-prod
+   ```
+   Lo esperado: **solo cambia `AfProdApi`**, con 3 recursos nuevos (`ApiCertificate`, `ApiDomain`, `ApiMapping`) y las salidas. Si aparece cualquier otro cambio (en `AfProdWeb`, en los alias de CloudFront o en las Lambdas), parar: falta o sobra un contexto.
+2. **Desplegar** solo ese stack: `npx cdk deploy AfProdApi` con los mismos contextos. Se queda **esperando** con el certificado «Pendiente de validación»: no cancelarlo.
+3. **CNAME de validación, mientras espera:** en la consola de ACM, **región sa-east-1** (no us-east-1, que es la de la web), o con `aws acm describe-certificate --region sa-east-1 …`. En Cloudflare › `tintalu.com` › DNS: el `_xxxx.api.tintalu.com` CNAME → `_yyyy.acm-validations.aws.`, **Solo DNS**. Si la zona tiene registros CAA, deben incluir `amazon.com`. No borrarlo nunca: ACM lo usa para renovar.
+4. **El nombre:** con la salida `ApiDnsRecord`, en Cloudflare: `api` CNAME → `d-xxxx.execute-api.sa-east-1.amazonaws.com`, **Solo DNS (nube gris)**. Con proxy, Cloudflare haría su propio TLS delante de API Gateway y, en la fase 0, no hace falta. Además, para el SSV, la consulta tiene que llegar sin cambios.
+
+#### 3.2.3 Qué cambia en el cliente
+
+- `BackendEndpoints.Prod` = `"https://api.tintalu.com"` y su comentario; `BackendSetupTests` (EditMode) con el valor nuevo. `Dev` no cambia.
+- No cambia nada más: ni el contrato, ni los tokens, ni Remote Config, ni los permisos. HSTS con `includeSubDomains` de la web no molesta: `api.` sirve HTTPS válido.
+- **Orden obligatorio:** el cambio de la constante se fusiona **solo después** de que `api.tintalu.com` responda (sección 3.2.5, puntos 1-3). Un AAB con la constante y sin DNS deja sin backend a todos sus jugadores: las compras se quedan en la cola hasta 48 h y las recompensas sin confirmar.
+
+#### 3.2.4 SSV de AdMob y borrado por web
+
+- **SSV:** en la consola de AdMob, en cada bloque recompensado de la lista blanca (el de Parallext, LLC `ca-app-pub-6913347222770739/1317339022` y, mientras dure la transición, `ca-app-pub-2916158449453694/1182085615` de la cuenta anterior; D-073), la URL de devolución de llamada pasa a `https://api.tintalu.com/v1/ssv`. La URL **no está en la app**: el cambio vale enseguida para todas las versiones, viejas y nuevas. Se puede hacer en cuanto pase la comprobación 3.2.5, antes o después de publicar el AAB. La lista blanca `admobRewardedAdUnits` no cambia.
+- **Borrado por web:** **en la fase 0 no cambia nada.** `config.json` sigue con `apiBase: ""` (mismo origen) y CloudFront sigue reenviando a `execute-api`, que sigue activo. Cuando haga falta mudar el backend (fase 4), basta con cambiar el `HttpOrigin` de `web-stack.ts` a `api.tintalu.com`, también sin tocar `config.json` ni el script de la página. No conviene poner `apiBase: "https://api.tintalu.com"`: la página haría llamadas a otro origen y la API tendría que abrir CORS y la CSP de la web `connect-src`, que hoy solo permiten el mismo origen.
+
+#### 3.2.5 Cómo comprobarlo antes de publicar el AAB
+
+1. **DNS y TLS:**
+   ```
+   nslookup api.tintalu.com                       # d-xxxx.execute-api.sa-east-1.amazonaws.com, sin IPs de Cloudflare
+   curl -svo NUL https://api.tintalu.com/v1/ssv   # certificado de api.tintalu.com emitido por Amazon, TLS 1.2+
+   ```
+2. **Mismas respuestas que el host viejo:**
+   ```
+   curl -i "https://api.tintalu.com/v1/ssv"                                  # 403 bad_signature
+   curl -i -X POST https://api.tintalu.com/v1/purchases/verify               # 401
+   curl -i -X POST https://api.tintalu.com/v1/ledger/restore                 # 401
+   curl -i "https://api.tintalu.com/v1/league?scope=global"                  # 401
+   ```
+   Lo mismo contra `https://vsublt4swh.execute-api.sa-east-1.amazonaws.com` tiene que dar lo mismo: las versiones viejas siguen bien.
+3. **SSV real:** cambiar la URL en el bloque recompensado de Parallext y usar el botón de prueba de la consola de AdMob (espera `200 {"status":"ignored"}`). Ver un anuncio recompensado real en el teléfono con la versión publicada y buscar en los logs de `rewarded-ssv` un `ssv_ok` sin `ssv_bad_signature`. Prueba que la firma sobre la consulta cruda funciona por el dominio nuevo.
+4. **Cliente:** `pwsh -NoProfile -File scripts/unity-test.ps1 -Mode EditMode` (incluye `BackendSetupTests`) y la compilación de Unity.
+5. **El AAB firmado:** el ensayo `-afRehearsal` **no sirve** (con el ID provisional se queda sin backend). La prueba buena es el release firmado por la pista de prueba interna de Play, instalado en el teléfono: Ajustes › código de borrado (llama a `/v1/account/code`), restaurar compras y una compra de prueba de licencia. En logcat, el host que se llama tiene que ser `api.tintalu.com` y no debe haber errores del backend. Con eso, a producción.
+
+Esfuerzo [E]: el dueño, unos 30 minutos más la espera de ACM; un agente, el cambio de la constante y sus tests (una hora más la tanda de EditMode).
+
+#### 3.2.6 Las versiones viejas
+
+Las instalaciones de la 1.2.2 y anteriores siguen llamando a `execute-api` para siempre. Mientras el backend esté en AWS, no pasa nada. Cuando se mude (fase 4), esa API se convierte en un **reenvío** (integración HTTP proxy de API Gateway hacia `https://api.tintalu.com/{proxy}`), barato y sin tocar la app. Para retirarla del todo, se sube `biz_min_app_version` en Remote Config a la primera versión con el dominio, cuando casi todos hayan actualizado.
 
 ### 3.3 Las funciones en Lambda y en un servidor Node (fase 1)
 
@@ -283,7 +344,8 @@ El dueño debería mirar la factura real de las dos cuentas antes de decidir la 
 
 | Fase | Qué | Quién | Esfuerzo [E] | Riesgo |
 |---|---|---|---|---|
-| **0. Ya** | Recorte de alarmas (sección 2.2) y dev sin Ops; `api.tintalu.com` en API Gateway; constante del cliente en el próximo release; URL del SSV en AdMob; origen del borrado por web | Agente: 1 día. Dueño: 2 despliegues y los CNAME en Cloudflare | Bajo | Bajo: todo reversible; la API vieja sigue viva |
+| **0a. Ya, en el próximo AAB** | `api.tintalu.com` en API Gateway, comprobado; constante del cliente; URL del SSV en AdMob (sección 3.2). La web no cambia | Dueño: 1 despliegue de `AfProdApi` y 2 CNAME. Agente: la constante y sus tests | Bajo | Bajo: `execute-api` sigue vivo; el orden de 3.2.3 evita un AAB sin backend |
+| **0b. Ya** | Recorte de alarmas (sección 2.2) y dev sin Ops | Agente: medio día. Dueño: 1 despliegue | Bajo | Bajo: todo reversible |
 | **1. Servidor portable** | `infra/server/`: adaptador, JWT, rutas desde el contrato, límites, `FileSecretSource`, job, `/healthz`, `Dockerfile`, `compose.yaml`; tests de contrato por HTTP. Sigue en AWS | Agente: 3-5 días | Bajo: no cambia lo desplegado | |
 | **2. Repositorios y Postgres** | Interfaz de almacenamiento, `Dynamo*` sin cambio de comportamiento, `Postgres*` con migraciones, batería compartida en el CI, guion de exportación e importación | Agente: 6-9 días | Medio: toca la lógica de compras; la batería compartida lo mitiga | |
 | **3. Mac mini en dev** | Docker, `cloudflared`, Postgres, copias, latidos, guía de operación; `api-dev.tintalu.com` con el build de desarrollo durante 1-2 semanas, con la prueba del SSV por el túnel y un ensayo de restauración | Dueño + agente: 2 días | Bajo (solo dev) | |
@@ -309,7 +371,7 @@ Mi recomendación: **la fase 0 ya**, porque es la que hace invisible todo lo dem
 ## 7. Decisiones del dueño
 
 1. **Alarmas:** ¿aprueba el recorte de la sección 2.2 (prod con 4 alarmas, dev sin Ops, presupuesto al 80/100 % y previsto al 100 %)?
-2. **Dominio de la API:** ¿`api.tintalu.com` ya en API Gateway (`-c domainExtras=api`) y en qué release entra la constante del cliente? ¿También `api-dev.tintalu.com` para dev?
+2. **Dominio de la API:** el dueño ya pidió `api.tintalu.com` en el próximo build. Queda por confirmar: el despliegue de `AfProdApi` con `-c domainExtras=api` y los 2 CNAME (sección 3.2.2), y luego el sí para fusionar la constante del cliente. ¿`api-dev.tintalu.com` para dev, más adelante?
 3. **Túnel:** ¿Cloudflare Tunnel (recomendado) u otro? `cloudflared` es software nuevo en la Mac mini.
 4. **Base de datos:** ¿Postgres (recomendado; añade un controlador npm a `infra/`) o SQLite?
 5. **Motor de contenedores en macOS:** Colima (libre), Docker Desktop (gratis para empresas pequeñas [NV] con sus condiciones) u OrbStack (de pago para uso comercial [NV]).
