@@ -16,7 +16,7 @@ Estado: 2026-10-25, rama `tanda6/sdk-gma`. Decisión: D-049 y su añadido del 20
 
 Los fija `AF.Ads.Google.Editor.GoogleAdsProjectSetup.Apply` (menú «Amazon Fill/CI/Aplicar ajustes de Google Mobile Ads» o `-executeMethod`), nunca a mano (regla dura 3). Escribe en `GoogleMobileAdsSettings.asset` con `SerializedObject` (la clase del plugin es `internal`; si el asset no existe, lo crea con su `LoadInstance`):
 
-- **App ID de Android** `ca-app-pub-2916158449453694~9925643748` (no es secreto; constante `GoogleAdUnits.AndroidAppId`). El pre-proceso del plugin (`ManifestProcessor`) lo escribe como `com.google.android.gms.ads.APPLICATION_ID` en el manifiesto de su `.androidlib`.
+- **App ID de Android** `ca-app-pub-6913347222770739~2821992381` (cuenta de Parallext, LLC desde D-073; antes `ca-app-pub-2916158449453694~9925643748`; no es secreto; constante `GoogleAdUnits.AndroidAppId`). El pre-proceso del plugin (`ManifestProcessor`) lo escribe como `com.google.android.gms.ads.APPLICATION_ID` en el manifiesto de su `.androidlib`.
 - SDK Android **Standard** (`play-services-ads` 25.4.0), pre-proceso de Gradle encendido (resuelve con EDM4U en cada build), opción de `packagingOptions` de coroutines encendida (la de fábrica; con AGP 9.0.0 el build pasó, sin aviso de #4106) y las optimizaciones `OPTIMIZE_INITIALIZATION` y `OPTIMIZE_AD_LOADING` encendidas.
 
 `BuildDev` y `BuildRelease` llaman a `GoogleAdsProjectSetup.CheckForBuild` antes de construir: si el asset no está como debe, lo aplica; si aun así falla, el build se para con el código 2. Así ningún build sale con el App ID vacío (sin él, el plugin para el build, y `MobileAdsInitProvider` cerraría la app al arrancar). Lo prueban los tests EditMode `GoogleAdsProjectSetupTests`.
@@ -30,13 +30,29 @@ Constantes de `AF.Ads.GoogleAdUnits` (ninguno es secreto; 08 §9 no tiene claves
 | Build | Recompensado | Intersticial |
 |---|---|---|
 | Desarrollo (`Debug.isDebugBuild`) o con el `applicationId` provisional `com.amazonfill.dev` (también el ensayo de release) | `ca-app-pub-3940256099942544/5224354917` | `ca-app-pub-3940256099942544/1033173712` |
-| Release con el ID definitivo | `ca-app-pub-2916158449453694/1182085615` | `ca-app-pub-2916158449453694/7187673451` |
+| Release con el ID definitivo | `ca-app-pub-6913347222770739/1317339022` | `ca-app-pub-6913347222770739/3835691155` |
 
 - Los de prueba son los **bloques de prueba oficiales de Google** para Android (comprobados el 2026-10-25 en https://developers.google.com/admob/android/test-ads y en el ejemplo del propio paquete 11.5.0). Así ningún build de prueba genera tráfico inválido en la cuenta de AdMob.
 - La decisión es la función pura `GoogleAdUnits.Choose(developmentBuild, applicationId)`, probada en `GoogleAdServiceTests`. El arranque escribe en logcat `[AF.Ads] proveedor: google (bloques de prueba|bloques de produccion)` (hasta el 2026-10-27 terminaba en «; max: not_configured»), sin los ID.
 - Un recompensado para las seis ubicaciones `rv_*` y un intersticial para `interstitial_post_level`, como con MAX.
 
+### 3 ter. Cuenta de AdMob de Parallext, LLC (D-073, 2026-12-02)
+
+Los anuncios pasan de la cuenta de la S.A.S (`pub-2916158449453694`, la de §3 bis) a la de **Parallext, LLC** (`pub-6913347222770739`), la misma entidad que la cuenta de Play Console. La cuenta nueva se creó el 2026-12-02 y estaba en revisión de Google ese día.
+
+| Bloque (cuenta de Parallext, LLC) | Formato | ID | Estado |
+|---|---|---|---|
+| App «Tintalu» (`com.parallext.tintalu`) | — | `ca-app-pub-6913347222770739~2821992381` | `GoogleAdUnits.AndroidAppId` y `GoogleMobileAdsSettings.asset` |
+| «Rewarded» | Recompensado (recompensa: 1 «Reward») | `ca-app-pub-6913347222770739/1317339022` | **En uso** (`GoogleAdUnits.ProductionRewarded`); en la lista blanca del SSV. SSV **todavía sin activar** en la consola |
+| «Interstitial» | Intersticial | `ca-app-pub-6913347222770739/3835691155` | **En uso** (`GoogleAdUnits.ProductionInterstitial`) |
+
+- No se recreó «Tintalu Rewarded MAX» (`…/2877105387`): era un intersticial recompensado que el código no usa.
+- **Transición:** los builds ya publicados siguen pidiendo anuncios a la cuenta anterior hasta que el jugador actualice. Por eso `app-ads.txt` lleva las dos líneas de Google y la lista blanca del SSV de prod lleva los dos bloques recompensados (`1317339022` y `1182085615`). Se quitan la línea y el bloque antiguos cuando ese build ya no tenga tráfico.
+- Los grupos de mediación de Unity Ads de §3 bis están en la cuenta anterior: en la nueva hay que crearlos otra vez, con los bloques nuevos.
+
 ### 3 bis. Bloques y mediación en la consola de AdMob (2026-10-27)
+
+> Desde D-073 (2026-12-02) estos bloques son de la cuenta anterior de la S.A.S y solo los usan los builds publicados antes del cambio; los de producción están en §3 ter.
 
 El bloque recompensado de producción que había en el código, `…/2877105387` («Tintalu Rewarded MAX»), resultó ser de formato **Intersticial recompensado** (comprobado el 2026-10-27 en la consola de AdMob). El juego lo carga como `RewardedAd`, así que en producción no se habría servido por no coincidir el formato. Con el dueño se creó un bloque nuevo de formato **Recompensado** y el código pasa a él.
 

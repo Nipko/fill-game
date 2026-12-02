@@ -676,9 +676,9 @@ namespace AF.Ads.Tests
             GoogleAdUnits release = GoogleAdUnits.Choose(developmentBuild: false, "com.parallext.tintalu");
 
             Assert.That(release.Production, Is.True);
-            Assert.That(release.For(GmaAdKind.Rewarded), Is.EqualTo("ca-app-pub-2916158449453694/1182085615"));
-            Assert.That(release.For(GmaAdKind.Interstitial), Is.EqualTo("ca-app-pub-2916158449453694/7187673451"));
-            StringAssert.StartsWith("ca-app-pub-2916158449453694~", GoogleAdUnits.AndroidAppId);
+            Assert.That(release.For(GmaAdKind.Rewarded), Is.EqualTo("ca-app-pub-6913347222770739/1317339022"));
+            Assert.That(release.For(GmaAdKind.Interstitial), Is.EqualTo("ca-app-pub-6913347222770739/3835691155"));
+            StringAssert.StartsWith("ca-app-pub-6913347222770739~", GoogleAdUnits.AndroidAppId);
         }
 
         [Test]

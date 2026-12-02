@@ -32,10 +32,11 @@ describe('loadConfig', () => {
   });
 
   it('bloques recompensados de AdMob del SSV: por defecto por entorno, por contexto en las dos formas', () => {
-    expect(loadConfig(ctx({ env: 'dev' })).admobRewardedAdUnits).toEqual(['1182085615', '5224354917']);
-    expect(loadConfig(ctx({ env: 'prod' })).admobRewardedAdUnits).toEqual(['1182085615']);
-    expect(loadConfig(ctx({ env: 'prod', admobRewardedAdUnits: 'ca-app-pub-2916158449453694/1182085615, 111,111' })).admobRewardedAdUnits)
-      .toEqual(['1182085615', '111']);
+    expect(loadConfig(ctx({ env: 'dev' })).admobRewardedAdUnits).toEqual(['1317339022', '1182085615', '5224354917']);
+    // Prod: el bloque de la cuenta de Parallext, LLC y, durante la transición, el de la cuenta anterior (D-073).
+    expect(loadConfig(ctx({ env: 'prod' })).admobRewardedAdUnits).toEqual(['1317339022', '1182085615']);
+    expect(loadConfig(ctx({ env: 'prod', admobRewardedAdUnits: 'ca-app-pub-6913347222770739/1317339022, 111,111' })).admobRewardedAdUnits)
+      .toEqual(['1317339022', '111']);
     expect(() => loadConfig(ctx({ env: 'dev', admobRewardedAdUnits: 'abc' }))).toThrow(/admobRewardedAdUnits/);
     expect(() => loadConfig(ctx({ env: 'dev', admobRewardedAdUnits: ' , ' }))).toThrow(/vacío/);
   });

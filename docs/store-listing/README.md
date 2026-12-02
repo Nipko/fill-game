@@ -53,7 +53,7 @@ Medidas de nuevo el 2026-10-23, tras poner en EN y PT-BR los nombres de D-033 (p
 
 | Id | Pregunta | Decidido (a) | Qué falta | Quién |
 |---|---|---|---|---|
-| Q-B13-16 | Líneas de `app-ads.txt` | Las de los paneles de las redes, sin escribirlas a mano | Nada en el archivo: la copia pública ya lleva solo las líneas activas de AdMob (`google.com, pub-2916158449453694, DIRECT, f08c47fec0942fa0`) y Unity Ads (`unity.com, 20067668703382, DIRECT`), sin comentarios (D-049; D-064). Falta que Google la compruebe tras publicar (08 §13.1 #23) y añadir la línea de cada red que se sume a la mediación | Dueño |
+| Q-B13-16 | Líneas de `app-ads.txt` | Las de los paneles de las redes, sin escribirlas a mano | Nada en el archivo: la copia pública ya lleva solo las líneas activas de AdMob (`google.com, pub-2916158449453694, DIRECT, f08c47fec0942fa0` y, desde D-073, `google.com, pub-6913347222770739, DIRECT, f08c47fec0942fa0`) y Unity Ads (`unity.com, 20067668703382, DIRECT`), sin comentarios (D-049; D-064). Falta que Google la compruebe tras publicar (08 §13.1 #23) y añadir la línea de cada red que se sume a la mediación | Dueño |
 | Q-B13-17 | Pix (Brasil) y OXXO (México) en las fichas por país | Solo tras comprobar en Play Console que se ofrecen al lanzar | La comprobación en Play Console (ya sin dictamen, D-047) | Dueño |
 
 ### 3.2 Cerradas
