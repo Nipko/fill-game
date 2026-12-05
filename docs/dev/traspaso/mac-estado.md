@@ -49,6 +49,7 @@ Rama `mac/m5a-testflight` desde `origin/integracion-fase1-fase2` (`4d09d7c1`). E
 - `pwsh -NoProfile -File scripts/unity-test.ps1 -Mode EditMode -Runner batchmode -UnityExe <Editor de macOS> -TimeoutSec 7200`: 5.401 tests (5.393 pasan, 8 omitidos, 0 fallan), con los 14 de `IosReleaseExportTests`.
 - `bash scripts/ios-testflight.sh --self-test`: `self-test OK`.
 - `Unity -batchmode … -executeMethod AF.EditorTools.BuildIos.ExportXcodeRelease -afRehearsal -afVersionName 1.2.2 -afBuildNumber 1`: código 0, `resultado=Succeeded`, 27,6 s. Llevan `ITSAppUsesNonExemptEncryption = NO`, `PrivacyInfo.xcprivacy` en el objetivo de la app y las tres apariencias del icono. `ProjectSettings` queda sin cambios.
+- `xcodebuild build -workspace Builds/iOS/XcodeRelease/Unity-iPhone.xcworkspace -scheme Unity-iPhone -configuration Release -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO`: `** BUILD SUCCEEDED **`. Compila el C# de iOS de `FirebaseBoot` con IL2CPP, y la app lleva `PrivacyInfo.xcprivacy` en su raíz.
 
 **Espera al dueño (§2 del encargo):** la cuenta `nir@parallext.com` en Xcode (equipo LXFD7Q74VX), el `GoogleService-Info.plist` de prod, la app de iOS en AdMob con sus dos bloques y TestFlight en el iPhone.
 
