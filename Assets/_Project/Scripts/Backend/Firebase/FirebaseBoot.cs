@@ -56,6 +56,13 @@ namespace AF.Backend.Firebase
         /// <summary>App iOS <c>com.amazonfill.dev</c> del proyecto de dev (fase M2 de <c>mac-ios.md</c>; identificador público).</summary>
         public const string DevIosAppId = "1:528273757148:ios:919cc31a49e44c9dc93519";
 
+        /// <summary>
+        /// Proyecto Firebase de prod (D-035, añadido del 2026-10-27; identificador público). En iOS, un release solo arranca Firebase con
+        /// la configuración de este proyecto y de su propio bundle ID (fase M5a de <c>mac-testflight.md</c>): el API de prod solo acepta
+        /// tokens de <c>tintalu</c>. En Android lo vigila el CI (<c>ci/check-firebase-config.sh</c>).
+        /// </summary>
+        public const string ProdProjectId = "tintalu";
+
         private static readonly List<Action<bool>> s_waiting = new List<Action<bool>>();
         private static bool? s_configured;
 
@@ -238,6 +245,13 @@ namespace AF.Backend.Firebase
                         why = "config_mismatch";
                         return false;
                     }
+                }
+                else if (!string.Equals(AfBundlePlistString(PlistResource, "PROJECT_ID"), ProdProjectId, StringComparison.Ordinal)
+                    || !string.Equals(AfBundlePlistString(PlistResource, "BUNDLE_ID"), Application.identifier, StringComparison.Ordinal))
+                {
+                    // Release (M5a): solo la configuración de prod de esta app (el ensayo con la de dev se queda sin Firebase).
+                    why = "config_mismatch";
+                    return false;
                 }
 
                 return true;

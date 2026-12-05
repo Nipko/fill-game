@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Manifiesto de privacidad de la app Tintalú (fase M5a de docs/dev/traspaso/mac-testflight.md; lo copia AF.EditorTools.BuildIos).
+  Solo las required reason APIs del código propio [P]: UserDefaults (PlayerPrefs y Plugins/iOS/AfStorefront.swift, datos de la
+  propia app: CA92.1) y la hora de arranque del sistema (System.Diagnostics.Stopwatch, mach_absolute_time, para medir tiempos
+  dentro de la app: 35F9.1). UnityFramework y los SDK (Firebase, Google Mobile Ads, UMP, Unity Ads) traen el suyo.
+  Los tipos de datos recogidos (NSPrivacyCollectedDataTypes) se completan en M4 con la ficha de privacidad de App Store Connect.
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategorySystemBootTime</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>35F9.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

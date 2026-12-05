@@ -11,12 +11,48 @@ Encargo: `docs/dev/traspaso/mac-ios.md` (D-067). La Mac mini (Apple silicon, 24 
 - **M3 en curso** (rama `mac/m3-storekit`, sobre `mac/m2-sistema`): el cliente de compras con StoreKit 2 por el mismo camino que Play (`docs/dev/iap.md` §8). Compila y conecta en el iPhone; la compra real espera a un usuario *Sandbox* (cuenta de pago) porque Xcode no activa el `.storekit` local en el iPhone. La verificación en el servidor (JWS firmado contra Apple Root CA - G3, sin clave; decisión del dueño) está hecha en `infra/` y revisada, **sin desplegar**: el iPhone con el backend real no vende hasta que el dueño compruebe la huella de la raíz, despliegue y se encienda `ServerVerifiesAppStore` (`iap.md` §8). **Anuncios en iOS** con el mismo código que Android, los bloques de prueba de iOS y la lista de SKAdNetwork de Google en el `Info.plist`, probados en el iPhone (`docs/dev/anuncios-admob.md`, «iOS»). **ATT** con su aviso previo propio (plugin `AfAtt.m`, regla del dueño: una vez, tras el consentimiento, solo 18+ con anuncios personalizados), probado en el iPhone (`anuncios-admob.md`, «iOS»).
 - **M2 hecha** (rama `mac/m2-sistema`, sobre `mac/m1-hola-iphone`): hápticos, escala de texto, «Reducir movimiento», ajustes de la app, notificaciones locales, país desde el App Store, icono con sus apariencias de iOS y Firebase, todo probado en el iPhone.
 
+- **M5a en curso** (2026-12-04, rama `mac/m5a-testflight` desde `origin/integracion-fase1-fase2`): primer build en TestFlight solo para el dueño (`docs/dev/traspaso/mac-testflight.md`). Hecho el export de release (`BuildIos.ExportXcodeRelease`), sus guardas, el manifiesto de privacidad y `scripts/ios-testflight.sh`; esperan al dueño la cuenta de Parallext en Xcode, el `GoogleService-Info.plist` de prod, la app de iOS en AdMob y TestFlight en el iPhone (entrada «M5a»).
+
 ## Para retomar (2026-11-01)
 
 1. **Siguiente en M3:** la app de iOS en AdMob, con la cuenta de pago (el ATT ya está hecho, el 2026-11-04).
    - **Cuenta de Apple (I-8), 2026-11-05:** el dueño ya tiene el D-U-N-S y confirmó que la cuenta de Apple Developer se abre como organización a nombre de **Parallext, LLC**. La inscripción, el pago y los acuerdos los hace el dueño. Cuando Apple apruebe: acuerdo de apps de pago con los datos fiscales y bancarios, Small Business Program, estatus de comerciante de la DSA, Bundle ID `com.parallext.tintalu` y un usuario Sandbox. Después, los agentes pasan los builds al equipo de pago, prueban las compras en Sandbox y ponen App Attest. Pendiente del dueño: la huella de Apple Root CA - G3, el despliegue de `infra/` y las decisiones abiertas de `iap.md` §8. Guiones para compilar e instalar (locales, ignorados): `Logs/ios-scripts/ios-setup.sh` y `ios-all.sh <equipo> <udid> ['{"af_dev_push":"2"}']`.
 2. **La firma del Apple ID gratuito caduca a los 7 días** (instalado el 2026-11-01). Para reinstalar: `mac-setup.md` §6 (exportar con `BuildIos.ExportXcode` y `xcodebuild` + `devicectl` desde una terminal normal, con el equipo de firma del dueño).
 3. **En la Mac, solo local:** la rama `mac/prueba-rosa` (M1 + el arreglo de Rosa, solo para probar en el iPhone) y dos `stash`: el checkout a medias de cuando `git-lfs` no estaba en el PATH (sin valor) y los huecos de iconos de iOS que Unity añade a `ProjectSettings.asset`. Se pueden borrar.
+
+## M5a: TestFlight solo para el dueño (en curso) — 2026-12-04
+
+Rama `mac/m5a-testflight` desde `origin/integracion-fase1-fase2` (`4d09d7c1`). Encargo: `docs/dev/traspaso/mac-testflight.md`.
+
+- **`BuildIos.ExportXcodeRelease`** (`Assets/_Project/Editor/CI/BuildIos.Release.cs`; `BuildIos` pasa a `partial`): exporta sin Development en `Builds/iOS/XcodeRelease`.
+  - **Identidad (regla dura 6):** el bundle ID sale de `-afApplicationId` o de `AF_RELEASE_APPLICATION_ID`, como `BuildRelease` en Android. Sin él falla (código 7), y también con el provisional o con «amazon». `-afRehearsal` exporta la configuración de release con `com.amazonfill.dev` para instalarla por cable; nunca se sube. Tras el export, `CheckExportedBundleIds` vuelve a mirar los `PRODUCT_BUNDLE_IDENTIFIER` del `.pbxproj`: el provisional nunca llega a un release.
+  - **Versión:** `-afVersionName` es `CFBundleShortVersionString`, la versión visible de Android (la 1.2.2 hoy). `-afBuildNumber` es `CFBundleVersion`, que crece en cada subida; los dos son obligatorios (código 6). Los Player Settings se restauran al terminar, así que `ProjectSettings.asset` no cambia.
+  - **Guardas del release** (`ApplyReleaseGuards`; el ensayo solo comprueba el bundle ID):
+    - el `GADApplicationIdentifier` no puede ser el de ejemplo de Google;
+    - el `GoogleService-Info.plist` que copió el editor de Firebase tiene que ser de `PROJECT_ID` `tintalu` y llevar el bundle ID del build (solo se leen esas dos claves públicas);
+    - se añade el entitlement `com.apple.developer.devicecheck.appattest-environment = production` (`Unity-iPhone/Tintalu.entitlements`, enlazado con `CODE_SIGN_ENTITLEMENTS`).
+  - Con `-afRehearsal` o sin él, en todos los builds: `ITSAppUsesNonExemptEncryption = NO` y el `PrivacyInfo.xcprivacy` de la app.
+- **`FirebaseBoot` en un release de iOS:** solo arranca con `PROJECT_ID` `tintalu` (`FirebaseBoot.ProdProjectId`) y con el `BUNDLE_ID` de la propia app. Si no, da `config_mismatch` y el juego sigue sin Firebase, como el ensayo de Android. **Android no cambia**: su rama no se toca y allí lo vigila `ci/check-firebase-config.sh`.
+- **Cifrado [P]:** `ITSAppUsesNonExemptEncryption = NO`. El juego solo cifra con el HTTPS del sistema (`UnityWebRequest`, los SDK) y usa hashes (`PurchaseTokenHash`, SHA-256; `ProfileHmac`, HMAC de integridad). Los dos están exentos: autenticación e integridad, sin cifrado propio.
+- **Manifiesto de privacidad [P]** (`Assets/_Project/Editor/CI/Ios/PrivacyInfo.xcprivacy`, en una carpeta `Editor` para que no entre en el juego; lo copia el post-proceso al objetivo de la app):
+  - `NSPrivacyTracking` falso; el rastreo lo hace el SDK de Google, que declara el suyo;
+  - `UserDefaults` CA92.1, por `PlayerPrefs` y `AfStorefront.swift`;
+  - `SystemBootTime` 35F9.1, por `Stopwatch`;
+  - sin marcas de tiempo de archivos ni espacio en disco en el código propio;
+  - UnityFramework y los SDK traen el suyo (el de Unity declara las cuatro categorías);
+  - **los tipos de datos recogidos** (`NSPrivacyCollectedDataTypes`) **quedan para M4**, con la ficha de privacidad.
+- **Icono de 1024:** `app-store-1024.png` sin alfa (`sips`: `hasAlpha: no`). Las apariencias oscura y tintada son aparte, con transparencia, como pide Apple.
+- **`scripts/ios-testflight.sh`:** export de Unity, `xcodebuild archive` con firma automática (`DEVELOPMENT_TEAM` de `AF_IOS_TEAM_ID`, con la sesión de Xcode del dueño; sin `.p8`) y `-exportArchive` hacia App Store Connect con `--upload`. Sin él, solo genera el `.ipa`. Lleva `testFlightInternalTestingOnly` [P]: ese build no puede ir a revisión. Para M5a basta y evita un envío por error; el de la tienda se archiva sin esa marca. Tiene `--self-test`, con las ramas de error de los argumentos.
+- **Firebase de prod en la Mac [P]:** el dueño deja el `GoogleService-Info.plist` de prod en `Assets/_LocalSecrets/ios-prod/` (ignorado). El editor de Firebase elige entre el de dev y el de prod por el bundle ID del build, y la guarda del release lo confirma.
+
+**Comandos y resultados:**
+- `pwsh -NoProfile -File scripts/unity-test.ps1 -Mode EditMode -Runner batchmode -UnityExe <Editor de macOS> -TimeoutSec 7200`: 5.401 tests (5.393 pasan, 8 omitidos, 0 fallan), con los 14 de `IosReleaseExportTests`.
+- `bash scripts/ios-testflight.sh --self-test`: `self-test OK`.
+- `Unity -batchmode … -executeMethod AF.EditorTools.BuildIos.ExportXcodeRelease -afRehearsal -afVersionName 1.2.2 -afBuildNumber 1`: código 0, `resultado=Succeeded`, 27,6 s. Llevan `ITSAppUsesNonExemptEncryption = NO`, `PrivacyInfo.xcprivacy` en el objetivo de la app y las tres apariencias del icono. `ProjectSettings` queda sin cambios.
+
+**Espera al dueño (§2 del encargo):** la cuenta `nir@parallext.com` en Xcode (equipo LXFD7Q74VX), el `GoogleService-Info.plist` de prod, la app de iOS en AdMob con sus dos bloques y TestFlight en el iPhone.
+
+**Enganches para el integrador (M5a):** se completan al terminar la fase.
 
 ## M2: plataforma (en curso) — 2026-11-01
 

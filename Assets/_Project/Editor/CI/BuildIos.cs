@@ -31,7 +31,7 @@ namespace AF.EditorTools
     ///   5  Build Settings no incluye Assets/_Project/Scenes/Game.unity
     /// Nunca se sube a App Store Connect: publica el dueño.
     /// </summary>
-    public static class BuildIos
+    public static partial class BuildIos
     {
         /// <summary>Carpeta de los builds de iOS (ignorada por git, como <c>Builds/Android</c>).</summary>
         public const string OutputDir = "Builds/iOS";
@@ -204,6 +204,13 @@ namespace AF.EditorTools
             EnsureGadApplicationId(pathToBuiltProject);
             ApplyConsentDefaults(pathToBuiltProject);
             WriteTrackingUsageDescription(pathToBuiltProject);
+            WriteExportCompliance(pathToBuiltProject);
+            AddPrivacyManifest(pathToBuiltProject);
+            if (s_release != null)
+            {
+                ApplyReleaseGuards(pathToBuiltProject, s_release);
+            }
+
             if (s_development)
             {
                 WriteLocalStoreKit(pathToBuiltProject);
@@ -278,7 +285,8 @@ namespace AF.EditorTools
             }
 
             // El ID de ejemplo solo vale en desarrollo: un build de release sin el App ID real de iOS falla aquí (revisión de M2).
-            if (!EditorUserBuildSettings.development)
+            // (Con ExportXcodeRelease lo decide s_release: EditorUserBuildSettings.development no refleja las opciones del build.)
+            if (s_release != null || !EditorUserBuildSettings.development)
             {
                 throw new BuildFailedException(LogPrefix + "build de release sin GADApplicationIdentifier: pon adMobIOSAppId en "
                     + "GoogleMobileAdsSettings.asset (M3).");
