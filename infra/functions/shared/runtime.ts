@@ -14,11 +14,16 @@ import { createIntegrityVerifier } from './integrity.ts';
 import type { PlayApi } from './playApi.ts';
 import { ANDROIDPUBLISHER_SCOPE, DevPlayApi, FakePlayApi, GooglePlayApi } from './playApi.ts';
 import type { SecretSource } from './secrets.ts';
-import { SecretsManagerSource } from './secrets.ts';
+import { FileSecretSource, SecretsManagerSource } from './secrets.ts';
 import { ConfigError } from './errors.ts';
 
 let secrets: SecretSource | undefined;
-const sharedSecrets = (): SecretSource => (secrets ??= new SecretsManagerSource());
+/**
+ * En Lambda, Secrets Manager. En el servidor propio (`infra/server/`, `AF_SECRET_SOURCE=file`), archivos: entonces
+ * `AF_SECRET_PLAY` y `AF_SECRET_FIREBASE_ADMIN` son rutas de archivo en lugar de ARN.
+ */
+const sharedSecrets = (): SecretSource =>
+  (secrets ??= process.env.AF_SECRET_SOURCE === 'file' ? new FileSecretSource() : new SecretsManagerSource());
 
 export const realDdb = (): DynamoDBDocumentClient => ddbClient();
 

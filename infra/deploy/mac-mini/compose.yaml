@@ -1,0 +1,105 @@
+# Tintalú en la Mac mini (docs/dev/backend-mac-mini.md): API v1 + DynamoDB Local + Cloudflare Tunnel.
+# Uso (desde esta carpeta, con .env y secrets/ preparados por el dueño):
+#   docker compose -p tintalu-<env> up -d --build
+# Sin puertos publicados: solo el túnel sale hacia Cloudflare. Los secretos son archivos de ./secrets (no versionados).
+name: tintalu-${AF_ENV:?Falta AF_ENV en .env}
+
+# Logs con tope (3 × 10 MB por contenedor) para que no llenen el disco.
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
+
+services:
+  ddb-init:
+    # El volumen nace de root: se lo da al usuario de DynamoDB Local (1000) y termina.
+    image: alpine:3.22.8@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+    command: ["chown", "1000:1000", "/data"]
+    volumes:
+      - ddb-data:/data
+    network_mode: none
+
+  dynamodb:
+    # DynamoDB Local (decisión del dueño del 2026-12-07): mismo API que DynamoDB, datos en un volumen propio.
+    image: amazon/dynamodb-local:3.3.2@sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86
+    command: ["-Xmx512m", "-jar", "DynamoDBLocal.jar", "-sharedDb", "-dbPath", "/home/dynamodblocal/data"]
+    user: "1000:1000"
+    depends_on:
+      ddb-init:
+        condition: service_completed_successfully
+    volumes:
+      - ddb-data:/home/dynamodblocal/data
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 768m
+    networks: [internal]
+
+  api:
+    build:
+      context: ../..
+      dockerfile: deploy/mac-mini/Dockerfile
+    image: tintalu-api:${AF_ENV}
+    depends_on: [dynamodb]
+    environment:
+      AF_ENV: ${AF_ENV}
+      AF_FIREBASE_PROJECT_ID: ${AF_FIREBASE_PROJECT_ID:?Falta AF_FIREBASE_PROJECT_ID}
+      AF_TABLE_PREFIX: af-${AF_ENV}
+      AF_PACKAGE_NAME: ${AF_PACKAGE_NAME:-}
+      AF_APPCHECK_APP_IDS: ${AF_APPCHECK_APP_IDS:-}
+      AF_IOS_BUNDLE_IDS: ${AF_IOS_BUNDLE_IDS:-}
+      AF_ADMOB_AD_UNITS: ${AF_ADMOB_AD_UNITS:?Falta AF_ADMOB_AD_UNITS}
+      AF_FAKE_PLAY_VERIFIER: ${AF_FAKE_PLAY_VERIFIER:-}
+      AF_CORS_ORIGINS: ${AF_CORS_ORIGINS:-https://tintalu.com,https://www.tintalu.com}
+      AF_SECRET_SOURCE: file
+      AF_SECRET_PLAY: /run/secrets/play
+      AF_SECRET_FIREBASE_ADMIN: /run/secrets/firebase_admin
+      AF_DDB_ENSURE_TABLES: "1"
+      AF_BACKUP_DIR: /backups
+      # El SDK de AWS habla con DynamoDB Local; las credenciales son de relleno (DynamoDB Local no las comprueba).
+      AWS_ENDPOINT_URL_DYNAMODB: http://dynamodb:8000
+      AWS_REGION: sa-east-1
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+    secrets: [play, firebase_admin]
+    volumes:
+      # Copias diarias de las tablas (las sube fuera de casa una tarea del anfitrión; docs/dev/backend-mac-mini.md).
+      - ./backups:/backups
+    restart: unless-stopped
+    logging: *logging
+    # Deja terminar las peticiones en curso al parar (el servidor corta a los 10 s).
+    stop_grace_period: 20s
+    mem_limit: 384m
+    networks: [internal, egress]
+    # Solo en el loopback de la Mac (nunca en la red local): para el cloudflared instalado como servicio del sistema,
+    # cuya ruta apunta a http://localhost:<AF_HOST_PORT> (dev 8081, prod 8082).
+    ports:
+      - "127.0.0.1:${AF_HOST_PORT:?Falta AF_HOST_PORT (dev 8081, prod 8082)}:8080"
+
+  tunnel:
+    # Alternativa al servicio del sistema: el conector en un contenedor (docker compose --profile tunel-contenedor up),
+    # con la ruta del túnel apuntando a http://api:8080 y el token en ./secrets/tunnel-token.
+    profiles: [tunel-contenedor]
+    image: cloudflare/cloudflared:2025.11.1@sha256:89ee50efb1e9cb2ae30281a8a404fed95eb8f02f0a972617526f8c5b417acae2
+    command: ["tunnel", "--no-autoupdate", "run", "--token-file", "/run/secrets/tunnel_token"]
+    depends_on: [api]
+    secrets: [tunnel_token]
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 128m
+    networks: [internal, egress]
+
+secrets:
+  play:
+    file: ./secrets/play.json
+  firebase_admin:
+    file: ./secrets/firebase-admin.json
+  tunnel_token:
+    file: ./secrets/tunnel-token
+
+volumes:
+  ddb-data:
+
+networks:
+  # DynamoDB solo en la red interna, sin salida a internet.
+  internal:
+    internal: true
+  egress: {}

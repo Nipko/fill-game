@@ -17,7 +17,7 @@ import {
   SecurityPolicy,
 } from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpJwtAuthorizer } from 'aws-cdk-lib/aws-apigatewayv2-authorizers';
-import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
+import { HttpLambdaIntegration, HttpUrlIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import { Certificate, CertificateValidation } from 'aws-cdk-lib/aws-certificatemanager';
 import type { CfnFunction } from 'aws-cdk-lib/aws-lambda';
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
@@ -291,13 +291,24 @@ export class ApiStack extends Stack {
 
     // RouteSettings es JSON libre en CloudFormation: las claves van tal cual, en PascalCase.
     const routeSettings: Record<string, { ThrottlingRateLimit: number; ThrottlingBurstLimit: number }> = {};
+    // Reenvío (-c forwardApiTo): cada ruta pasa la petición tal cual (cabeceras, consulta y cuerpo) al mismo camino
+    // del nuevo origen, que valida el token por su cuenta. Las Lambdas quedan sin rutas y sin el job.
+    const forward = config.forwardApiTo;
     for (const op of contract.operations) {
+      const method = op.method === 'GET' ? HttpMethod.GET : HttpMethod.POST;
       const routes = this.api.addRoutes({
         path: op.path,
-        methods: [op.method === 'GET' ? HttpMethod.GET : HttpMethod.POST],
-        integration: integrationFor(op.function),
-        authorizer: op.auth === 'firebase' ? firebaseJwt : new HttpNoneAuthorizer(),
+        methods: [method],
+        integration: forward
+          ? new HttpUrlIntegration(`forward-${op.operation}-${op.method}`, `${forward}${op.path}`, { method })
+          : integrationFor(op.function),
+        authorizer: forward ? new HttpNoneAuthorizer() : op.auth === 'firebase' ? firebaseJwt : new HttpNoneAuthorizer(),
       });
+      if (forward && op.auth === 'firebase') {
+        for (const r of routes) {
+          ack(r, 'AwsSolutions-APIG4', 'Modo reenvío: la API solo pasa la petición a api.<dominio>, que valida el ID token de Firebase (infra/server/auth.ts).');
+        }
+      }
       if (op.auth === 'none') {
         for (const r of routes) {
           ack(
@@ -370,7 +381,8 @@ export class ApiStack extends Stack {
     });
     ack(this.jobDlq, 'AwsSolutions-SQS3', 'Esta cola ya es la DLQ del job; la vigila una alarma del ops-stack.');
 
-    new Schedule(this, 'VoidedJobSchedule', {
+    // En modo reenvío el job corre en el servidor nuevo: aquí no se programa (dos jobs marcarían dos bases de datos).
+    if (!forward) new Schedule(this, 'VoidedJobSchedule', {
       scheduleName: `${config.prefix}-voided-purchases-job`,
       description: 'voidedPurchasesJob diario (08 §10.1).',
       schedule: ScheduleExpression.cron({ minute: '0', hour: '3' }),
