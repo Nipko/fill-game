@@ -233,6 +233,7 @@ describe('web/site', () => {
       'https://unity.com/legal/game-player-and-app-user-privacy-policy',
       'https://unity3d.com/legal/licenses/unity_companion_license',
       'https://www.apache.org/licenses/LICENSE-2.0',
+      'https://www.cloudflare.com/privacypolicy/',
     ]);
     const css = site.get('assets/site.css') ?? '';
     expect(css).not.toMatch(/@import|url\(|@font-face/);
