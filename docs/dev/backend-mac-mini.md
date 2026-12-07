@@ -28,20 +28,24 @@ Comprobado el 2026-12-07 en la Mac mini con la imagen construida allí (entorno 
 Todo en la Mac, como el usuario de siempre. Colima y `cloudflared` ya están instalados.
 
 1. **Carpeta:** `~/tintalu/` con un clon del repositorio (`git clone` del repositorio privado) y, por entorno, la carpeta de despliegue: `cd ~/tintalu/fill-game/infra/deploy/mac-mini`. Crea `backups/` antes de arrancar (`mkdir backups`): si la crea Docker, nace de root y el contenedor no puede escribir.
-2. **Túnel** (Cloudflare › Zero Trust › Networks › Tunnels › Create a tunnel › Cloudflared): uno por entorno, `tintalu-dev` y `tintalu-prod`. En *Public hostname*: `api-dev.tintalu.com` (o `api.tintalu.com`) → servicio `HTTP` `api:8080`. Copia solo el token a `secrets/tunnel-token`.
-3. **Secretos** (`secrets/`, carpeta 700, archivos 600; nunca en git ni en el chat):
+2. **Túnel** (creados el 2026-12-07: `tintalu-api-dev` → `api-dev.tintalu.com` y `tintalu-api-prod` → `api.tintalu.com`, en Cloudflare › Networking › Tunnels). Dos formas de conectar cada uno:
+   - **Servicio del sistema** (así quedó dev): `sudo cloudflared service install <token>` en la Mac. La ruta del túnel apunta a `http://localhost:<AF_HOST_PORT>`, y el compose publica la API solo en `127.0.0.1:<AF_HOST_PORT>` (dev 8081, prod 8082). En macOS solo cabe un servicio, así que **sirve para un único túnel**.
+   - **Contenedor** (el otro entorno; para prod, porque el servicio del sistema ya lo ocupa dev): el token en `secrets/tunnel-token`, la ruta del túnel apunta a `http://api:8080` y se arranca con `docker compose --profile tunel-contenedor up -d`.
+   Cada entorno en su propia carpeta (por ejemplo `~/tintalu/fill-game` para dev y `~/tintalu/prod/fill-game` para prod), cada una con su `.env` y su `secrets/`.
+3. **Secretos** (`infra/deploy/mac-mini/secrets/`, carpeta 700, archivos 600; nunca en git ni en el chat). Mientras falten, el arranque pone rellenos: con ellos, las compras reales y el borrado de cuenta fallan cerrados:
    - `play.json`: clave de la cuenta de servicio de Play (la de AWS o, mejor, una nueva);
    - `firebase-admin.json`: la de Firebase Admin;
-   - `tunnel-token`.
+   - `tunnel-token` (solo con el conector en contenedor).
 4. **`.env`** (no lleva secretos):
    ```
    AF_ENV=prod
+   AF_HOST_PORT=8082
    AF_FIREBASE_PROJECT_ID=tintalu
    AF_PACKAGE_NAME=com.parallext.tintalu
    AF_APPCHECK_APP_IDS=<id de la app Android de Firebase de prod>
    AF_ADMOB_AD_UNITS=1317339022,1182085615
    ```
-   En dev: `AF_ENV=dev`, `AF_FIREBASE_PROJECT_ID=amazon-fill-dev` (el de dev), `AF_PACKAGE_NAME=com.amazonfill.dev`, `AF_ADMOB_AD_UNITS=5224354917,1317339022,1182085615` y, si se quiere el verificador falso, `AF_FAKE_PLAY_VERIFIER=1` (el servidor lo rechaza en prod).
+   En dev: `AF_ENV=dev`, `AF_HOST_PORT=8081`, `AF_FIREBASE_PROJECT_ID=amazon-fill-dev` (el de dev), `AF_PACKAGE_NAME=com.amazonfill.dev`, `AF_ADMOB_AD_UNITS=5224354917,1317339022,1182085615` y, si se quiere el verificador falso, `AF_FAKE_PLAY_VERIFIER=1` (el servidor lo rechaza en prod).
 5. **Cloudflare delante de `api.tintalu.com`:** en la zona `tintalu.com`, Security › Bots: **Bot Fight Mode apagado**, y ninguna regla de WAF ni desafío que afecte a `api.` (o una regla que lo salte para ese nombre). La app, el reenvío desde AWS y los callbacks del SSV de Google no pasan un desafío de navegador, y fallarían sin que se note.
 6. **Arrancar:** `docker compose up -d --build`. `docker compose ps`: los tres en marcha y `api` *healthy*. `curl -i https://api-dev.tintalu.com/healthz` → 200.
 7. **Copias fuera de casa:** `backups/` recibe un archivo al día. Hay que subirlo a otro sitio (decisión pendiente: Cloudflare R2, recomendado). Hasta entonces, como mínimo, copiarlo a otra máquina. **Lleva UID seudónimos: es un dato personal.**
