@@ -36,6 +36,12 @@ Todo en la Mac, como el usuario de siempre. Colima y `cloudflared` ya están ins
    - `play.json`: clave de la cuenta de servicio de Play (la de AWS o, mejor, una nueva);
    - `firebase-admin.json`: la de Firebase Admin;
    - `tunnel-token` (solo con el conector en contenedor).
+   **De dónde salen y cómo se guardan** (Infisical de la Mac, `http://127.0.0.1:8090`, como fuente; `secrets-sync.sh` los baja a archivos):
+   - **`PLAY_SERVICE_ACCOUNT_JSON`** (prod; dev no la necesita, porque usa el verificador falso): Google Cloud › proyecto `tintalu` › IAM y administración › Cuentas de servicio › `af-prod-play-verifier` (la de `publicar-play-console.md` §11.1, ya invitada en Play Console) › Claves › Agregar clave › JSON. Es una clave **nueva**: no se lee de vuelta la de AWS. Cuando la Mac esté en prod, se borra la clave vieja en esa misma pantalla.
+   - **`FIREBASE_ADMIN_JSON`**: en prod, la cuenta `af-prod-account-deleter` del mismo proyecto `tintalu` (§11.2), Claves › Agregar clave › JSON. En dev, una cuenta equivalente en el proyecto de Firebase de dev, con el rol «Firebase Authentication Admin». No uses la clave «firebase-adminsdk» de la consola de Firebase: tiene demasiados permisos.
+   - **`CLOUDFLARE_TUNNEL_TOKEN`** (solo con el conector en contenedor, es decir, prod): Cloudflare › Networking › Tunnels › `tintalu-api-prod` › Overview › «Tunnel token».
+   - En Infisical: un proyecto «Tintalú» con los entornos `dev` y `prod`. Pega cada JSON completo como valor del secreto y borra el archivo descargado. Crea una identidad de máquina (Universal Auth) con **solo lectura** en ese proyecto y guarda su client id y su client secret en el llavero de la Mac (`security add-generic-password -a "$USER" -s tintalu-infisical-client-id -w` y lo mismo con `tintalu-infisical-client-secret`). En `.env`, `INFISICAL_PROJECT_ID=<id del proyecto>`.
+   - Después, `./secrets-sync.sh` en la carpeta del entorno: escribe los archivos (600), sin imprimir ningún valor, y reinicia la API. Repetirlo al rotar una clave.
 4. **`.env`** (no lleva secretos):
    ```
    AF_ENV=prod
