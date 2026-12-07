@@ -10,8 +10,9 @@ namespace AF.Backend.Unity
     /// <summary>
     /// URL base del backend compilada por entorno (plan §7; B7: nunca en Remote Config). La de dev es la del API de dev desplegado
     /// (<c>execute-api</c>, que no es secreta; D-035, añadido de F3-1 y F3-2, y <c>docs/dev/traspaso/codex-estado.md</c>, «Dev
-    /// desplegado y comprobado»); la de prod, la del API de prod desplegado (<c>execute-api</c>; D-035, añadidos del 2026-10-27 y del
-    /// 2026-10-28: sin <c>api.tintalu.com</c>, que solo existe con <c>-c domainExtras=api</c>). El <b>editor</b> no usa ninguna:
+    /// desplegado y comprobado»); la de prod, el dominio propio <c>api.tintalu.com</c> delante del API de prod (<c>-c domainExtras=api</c>,
+    /// fase 0 de <c>docs/dev/plan-backend-portable.md</c>): una mudanza del backend es un cambio de DNS, no una versión nueva de la app.
+    /// Las versiones hasta la 1.2.2 siguen con el host <c>execute-api</c>, que se mantiene activo. El <b>editor</b> no usa ninguna:
     /// sin Firebase no hay tokens (08 §2.1, principio 6), así que siempre va con <see cref="FakeBackendClient"/>. Un build de
     /// desarrollo sin la configuración de Firebase (sin <c>google-services.json</c>) también sigue con el falso
     /// (<see cref="BackendFactory"/>), y un release sin URL o sin Firebase usa <see cref="UnavailableBackendClient"/>, que nunca concede nada.
@@ -25,10 +26,11 @@ namespace AF.Backend.Unity
         public const string Dev = "https://4tbucfarv9.execute-api.sa-east-1.amazonaws.com";
 
         /// <summary>
-        /// Entorno prod (release con el <c>applicationId</c> definitivo): el API de prod en AWS (<c>sa-east-1</c>), salida <c>ApiUrl</c>
-        /// del stack <c>AfProdApi</c> (D-035, añadido del 2026-10-27). Solo acepta tokens del proyecto de Firebase <c>tintalu</c>.
+        /// Entorno prod (release con el <c>applicationId</c> definitivo): <c>api.tintalu.com</c>, el dominio propio del API de prod
+        /// (hoy en AWS, <c>sa-east-1</c>: salida <c>ApiDnsRecord</c> del stack <c>AfProdApi</c>; D-035). Solo acepta tokens del proyecto
+        /// de Firebase <c>tintalu</c>. Antes, el host <c>execute-api</c> de la salida <c>ApiUrl</c> (añadido de D-035 del 2026-10-27).
         /// </summary>
-        public const string Prod = "https://vsublt4swh.execute-api.sa-east-1.amazonaws.com";
+        public const string Prod = "https://api.tintalu.com";
 
         /// <summary>El <c>applicationId</c> provisional de los builds de prueba (regla dura 6), también del ensayo de release.</summary>
         public const string ProvisionalApplicationId = "com.amazonfill.dev";

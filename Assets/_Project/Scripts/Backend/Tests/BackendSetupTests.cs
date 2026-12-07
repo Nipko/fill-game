@@ -16,8 +16,11 @@ namespace AF.Backend.Tests
         /// <summary>La URL del API de dev desplegado (D-035, añadido de F3-1 y F3-2; codex-estado.md, «Dev desplegado y comprobado»).</summary>
         private const string ApprovedDevUrl = "https://4tbucfarv9.execute-api.sa-east-1.amazonaws.com";
 
-        /// <summary>La URL del API de prod desplegado (D-035, añadidos del 2026-10-27 y del 2026-10-28: salida <c>ApiUrl</c> de <c>AfProdApi</c>).</summary>
-        private const string ApprovedProdUrl = "https://vsublt4swh.execute-api.sa-east-1.amazonaws.com";
+        /// <summary>
+        /// El dominio propio del API de prod (fase 0 de <c>docs/dev/plan-backend-portable.md</c>: <c>-c domainExtras=api</c>, salida
+        /// <c>ApiDnsRecord</c> de <c>AfProdApi</c>). Antes, el host <c>execute-api</c> de la salida <c>ApiUrl</c> (añadido de D-035 del 2026-10-28).
+        /// </summary>
+        private const string ApprovedProdUrl = "https://api.tintalu.com";
 
         /// <summary>Forma de una salida <c>ApiUrl</c> de API Gateway (HTTP API) en sa-east-1: <c>https://&lt;id de 10&gt;.execute-api…</c>, sin etapa.</summary>
         private static readonly System.Text.RegularExpressions.Regex ExecuteApiShape =
@@ -28,7 +31,7 @@ namespace AF.Backend.Tests
         {
             Assert.That(BackendEndpoints.Dev, Is.EqualTo(ApprovedDevUrl), "la URL aprobada (F3-6)");
             Assert.That(BackendEndpoint.Normalize(BackendEndpoints.Dev), Is.EqualTo(ApprovedDevUrl), "https://host, sin barra ni consulta");
-            Assert.That(BackendEndpoints.Prod, Is.EqualTo(ApprovedProdUrl), "la URL de prod desplegada (añadido de D-035 del 2026-10-28)");
+            Assert.That(BackendEndpoints.Prod, Is.EqualTo(ApprovedProdUrl), "el dominio propio de la API de prod (plan-backend-portable.md, fase 0)");
             Assert.That(BackendEndpoints.IsDevelopment, Is.True, "el editor cuenta como desarrollo");
             Assert.That(BackendEndpoints.IsEditor, Is.True);
             Assert.That(BackendEndpoints.Current, Is.Empty, "el editor nunca llama al API: sin Firebase no hay tokens (08 §2.1, principio 6)");
@@ -36,13 +39,14 @@ namespace AF.Backend.Tests
         }
 
         [Test]
-        public void ProdEndpoint_IsHttps_NotDev_AndAnExecuteApiUrl()
+        public void ProdEndpoint_IsHttps_NotDev_AndOurOwnDomain()
         {
             string prod = BackendEndpoints.Prod;
             Assert.That(prod, Does.StartWith("https://"), "solo HTTPS: las llamadas llevan el ID token");
             Assert.That(prod, Is.Not.EqualTo(BackendEndpoints.Dev), "prod no es dev");
             Assert.That(new Uri(prod).Host, Is.Not.EqualTo(new Uri(BackendEndpoints.Dev).Host), "ni el mismo API con otra etapa");
-            Assert.That(ExecuteApiShape.IsMatch(prod), Is.True, prod + ": https://<id>.execute-api.sa-east-1.amazonaws.com");
+            Assert.That(new Uri(prod).Host, Is.EqualTo("api.tintalu.com"), prod + ": un nombre nuestro, no un host del proveedor (plan-backend-portable.md, fase 0)");
+            Assert.That(prod, Does.Not.Contain("amazonaws"), "la app de prod no depende del host de AWS");
             Assert.That(ExecuteApiShape.IsMatch(BackendEndpoints.Dev), Is.True, "la misma forma que dev");
             Assert.That(BackendEndpoint.Normalize(prod), Is.EqualTo(prod), "https://host, sin barra ni consulta");
             Assert.That(BackendEndpoint.Choose(prod, development: false), Is.EqualTo(BackendMode.Http), "un release con la URL de prod usa el cliente HTTP");
@@ -184,8 +188,10 @@ namespace AF.Backend.Tests
                 Assert.That(text, Does.Not.Contain("Console.Write"), Path.GetFileName(path));
                 if (Path.GetFileName(path) == "BackendSetup.cs")
                 {
-                    // Las únicas URL reales son las aprobadas, en BackendEndpoints.Dev y .Prod (D-035, añadidos de F3-1 y F3-2 y del 2026-10-28).
-                    Assert.That(text.Replace(ApprovedDevUrl, "").Replace(ApprovedProdUrl, ""), Does.Not.Contain("amazonaws"), "solo las URL de dev y prod aprobadas");
+                    // Las únicas URL reales son las aprobadas, en BackendEndpoints.Dev y .Prod (D-035, añadidos de F3-1 y F3-2; plan-backend-portable.md, fase 0).
+                    string rest = text.Replace(ApprovedDevUrl, "").Replace(ApprovedProdUrl, "");
+                    Assert.That(rest, Does.Not.Contain("amazonaws"), "solo las URL de dev y prod aprobadas");
+                    Assert.That(rest, Does.Not.Contain("https://"), "ninguna otra URL en BackendSetup.cs");
                     continue;
                 }
 
