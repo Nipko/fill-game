@@ -1,0 +1,8 @@
+# Contexto de la imagen del servidor propio (deploy/mac-mini/Dockerfile): nada de esto debe entrar.
+node_modules
+cdk.out
+web/site
+deploy/mac-mini/secrets
+deploy/mac-mini/backups
+deploy/mac-mini/.env
+*.jsonl.gz

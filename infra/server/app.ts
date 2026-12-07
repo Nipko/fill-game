@@ -88,6 +88,7 @@ export function createApp(opts: AppOptions): (req: IncomingMessage, res: ServerR
       routeKey = `${method} ${rawPath}`;
       const route = byKey.get(routeKey);
       if (!route) {
+        routeKey = 'unmatched';
         result = gateway(404, 'Not Found');
       } else if (!buckets.get(routeKey)!.take()) {
         result = gateway(429, 'Too Many Requests');
@@ -114,8 +115,8 @@ export function createApp(opts: AppOptions): (req: IncomingMessage, res: ServerR
     const status = result.statusCode ?? 200;
     res.writeHead(status, { ...stringHeaders(result.headers), ...corsHeaders });
     res.end(result.body ?? '');
-    // Como los logs de acceso de API Gateway: sin UID, cabeceras ni consulta.
-    log({ msg: 'access', route: routeKey, status, latency_ms: now() - started });
+    // Como los logs de acceso de API Gateway: sin UID, cabeceras ni consulta. El chequeo de salud no se registra.
+    if (rawPath !== '/healthz') log({ msg: 'access', route: routeKey, status, latency_ms: now() - started });
   };
 
   return (req, res) => {

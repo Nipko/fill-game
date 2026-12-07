@@ -8,10 +8,10 @@ Diseño general: `docs/dev/plan-backend-portable.md` (fase 0 y §3). Esta guía 
 
 | Pieza | Dónde | Qué hace |
 |---|---|---|
-| Servidor | `infra/server/` | `node:http` que hace de API Gateway para las funciones de `infra/functions/`: rutas y autorización desde `contracts/v1/index.json`; ID token de Firebase con `jose` (emisor y audiencia del proyecto, como el autorizador de AWS); límites por ruta (50/100 y 2/5 en el borrado); CORS solo para `https://tintalu.com` en las 2 rutas del borrado por web; `GET /healthz`. Con el job diario a las 03:00 UTC (2 reintentos), el barrido horario de filas caducadas (DynamoDB Local no aplica TTL) y la copia diaria a las 04:00 UTC (14 días) |
+| Servidor | `infra/server/` | `node:http` que hace de API Gateway para las funciones de `infra/functions/`: rutas y autorización desde `contracts/v1/index.json`; ID token de Firebase con `jose` (emisor y audiencia del proyecto, como el autorizador de AWS); límites por ruta (50/100 y 2/5 en el borrado); CORS solo para `https://tintalu.com` y `https://www.tintalu.com` en las 2 rutas del borrado por web; `GET /healthz` (sin detalles: es público). Con el job diario a las 03:00 UTC (2 reintentos), el barrido horario de filas caducadas (DynamoDB Local no aplica TTL) y la copia diaria a las 04:00 UTC (14 días) |
 | Secretos en archivo | `functions/shared/secrets.ts` (`FileSecretSource`) | Con `AF_SECRET_SOURCE=file`, `AF_SECRET_PLAY` y `AF_SECRET_FIREBASE_ADMIN` son rutas de archivo |
-| Herramienta de datos | `infra/server/ddb-copy.ts` (en la imagen, `ddb-copy.mjs`) | `dump`, `load [--only-missing]` y `copy` entre AWS, DynamoDB Local y archivos `.jsonl.gz` |
-| Imagen y compose | `infra/deploy/mac-mini/` | `Dockerfile` (Node 24.23.0, ~250 MB) y `compose.yaml`: `dynamodb` (DynamoDB Local, solo red interna), `api` y `tunnel` (cloudflared). Versiones fijadas por digest; sin puertos publicados |
+| Herramienta de datos | `infra/server/ddb-copy.ts` (en la imagen, `ddb-copy.mjs`) | `dump`, `load [--only-missing]`, `delta` (lo que cambió entre dos volcados: filas nuevas, modificadas y borradas) y `copy` entre AWS, DynamoDB Local y archivos `.jsonl.gz` |
+| Imagen y compose | `infra/deploy/mac-mini/` | `Dockerfile` (Node 24.23.0, ~250 MB) y `compose.yaml`: `dynamodb` (DynamoDB Local 3.3.2, solo red interna, JVM con 512 MB), `api` y `tunnel` (cloudflared 2025.11.1). Versiones fijadas por etiqueta y digest; sin puertos publicados; logs con tope de 30 MB por contenedor |
 | Reenvío en AWS | `-c forwardApiTo=https://api.tintalu.com` (`lib/api-stack.ts`) | Las rutas de la API de AWS pasan la petición tal cual al servidor nuevo y el job de AWS se apaga |
 
 Comprobado el 2026-12-07 en la Mac mini con la imagen construida allí (entorno `tintalu-e2e`, ya borrado):
@@ -27,7 +27,7 @@ Comprobado el 2026-12-07 en la Mac mini con la imagen construida allí (entorno 
 
 Todo en la Mac, como el usuario de siempre. Colima y `cloudflared` ya están instalados.
 
-1. **Carpeta:** `~/tintalu/` con un clon del repositorio (`git clone` del repositorio privado) y, por entorno, la carpeta de despliegue: `cd ~/tintalu/fill-game/infra/deploy/mac-mini`.
+1. **Carpeta:** `~/tintalu/` con un clon del repositorio (`git clone` del repositorio privado) y, por entorno, la carpeta de despliegue: `cd ~/tintalu/fill-game/infra/deploy/mac-mini`. Crea `backups/` antes de arrancar (`mkdir backups`): si la crea Docker, nace de root y el contenedor no puede escribir.
 2. **Túnel** (Cloudflare › Zero Trust › Networks › Tunnels › Create a tunnel › Cloudflared): uno por entorno, `tintalu-dev` y `tintalu-prod`. En *Public hostname*: `api-dev.tintalu.com` (o `api.tintalu.com`) → servicio `HTTP` `api:8080`. Copia solo el token a `secrets/tunnel-token`.
 3. **Secretos** (`secrets/`, carpeta 700, archivos 600; nunca en git ni en el chat):
    - `play.json`: clave de la cuenta de servicio de Play (la de AWS o, mejor, una nueva);
@@ -42,35 +42,49 @@ Todo en la Mac, como el usuario de siempre. Colima y `cloudflared` ya están ins
    AF_ADMOB_AD_UNITS=1317339022,1182085615
    ```
    En dev: `AF_ENV=dev`, `AF_FIREBASE_PROJECT_ID=amazon-fill-dev` (el de dev), `AF_PACKAGE_NAME=com.amazonfill.dev`, `AF_ADMOB_AD_UNITS=5224354917,1317339022,1182085615` y, si se quiere el verificador falso, `AF_FAKE_PLAY_VERIFIER=1` (el servidor lo rechaza en prod).
-5. **Arrancar:** `docker compose up -d --build`. `docker compose ps`: los tres en marcha y `api` *healthy*. `curl -i https://api-dev.tintalu.com/healthz` → 200.
-6. **Copias fuera de casa:** `backups/` recibe un archivo al día. Hay que subirlo a otro sitio (decisión pendiente: Cloudflare R2, recomendado). Hasta entonces, como mínimo, copiarlo a otra máquina. **Lleva UID seudónimos: es un dato personal.**
+5. **Cloudflare delante de `api.tintalu.com`:** en la zona `tintalu.com`, Security › Bots: **Bot Fight Mode apagado**, y ninguna regla de WAF ni desafío que afecte a `api.` (o una regla que lo salte para ese nombre). La app, el reenvío desde AWS y los callbacks del SSV de Google no pasan un desafío de navegador, y fallarían sin que se note.
+6. **Arrancar:** `docker compose up -d --build`. `docker compose ps`: los tres en marcha y `api` *healthy*. `curl -i https://api-dev.tintalu.com/healthz` → 200.
+7. **Copias fuera de casa:** `backups/` recibe un archivo al día. Hay que subirlo a otro sitio (decisión pendiente: Cloudflare R2, recomendado). Hasta entonces, como mínimo, copiarlo a otra máquina. **Lleva UID seudónimos: es un dato personal.**
 
 ## 3. Ensayo con dev (dueño + agente, 1-2 días)
 
 1. Preparar dev (sección 2) con `api-dev.tintalu.com`.
-2. Copiar los datos de dev: en tu equipo, con tu sesión de AWS, `AWS_PROFILE=af-dev AWS_REGION=sa-east-1 node infra/server/ddb-copy.ts dump --prefix af-dev --out dev.jsonl.gz` (desde `infra/`, con `npm ci`). Después `scp` a la Mac, a `backups/`, y allí `docker compose exec api node ddb-copy.mjs load --prefix af-dev --endpoint http://dynamodb:8000 --in /backups/dev.jsonl.gz`. Borra el archivo de tu equipo.
+2. Copiar los datos de dev: en tu equipo, desde `infra/` (con `npm ci` hecho) y con tu sesión de AWS, `AWS_PROFILE=af-dev AWS_REGION=sa-east-1 node server/ddb-copy.ts dump --prefix af-dev --out dev.jsonl.gz`. Después `scp` a la Mac, a `backups/`, y allí `docker compose exec api node ddb-copy.mjs load --prefix af-dev --endpoint http://dynamodb:8000 --in /backups/dev.jsonl.gz`. Borra el archivo de tu equipo.
 3. Agente: build de desarrollo con `BackendEndpoints.Dev = https://api-dev.tintalu.com` (rama de prueba, sin fusionar) en el teléfono: compra `fake-…`, restaurar, código de borrado, Liga y borrado por web.
 
 ## 4. Mudanza de prod (ventana de 30-60 min; dueño + agente)
 
-Antes: el PR #6 (la app con `https://api.tintalu.com`) listo para publicar, prod preparado en la Mac (sección 2) con `api.tintalu.com` en el túnel, y la web en Pages (sección 5).
+Antes:
+- el PR #6 (la app con `https://api.tintalu.com`) listo para publicar;
+- prod preparado en la Mac (sección 2) con `api.tintalu.com` en el túnel;
+- la web en Pages (sección 5);
+- la política de privacidad al día (sección 7).
 
-1. **Remote Config:** `biz_backend_enabled = false`. La app deja de llamar (las compras esperan en su cola hasta 48 h; la Liga calla).
-2. **Copia completa:** `AWS_PROFILE=af-prod … ddb-copy.ts dump --prefix af-prod --out prod.jsonl.gz` → `scp` → `load` en la Mac (como en 3.2). Comprueba los recuentos de `dump_ok` y `load_ok`.
-3. **Reenvío en AWS:** `cdk deploy AfProdApi` con los contextos reales de prod **más** `-c forwardApiTo=https://api.tintalu.com`. Lo esperado en el `cdk diff`: las integraciones pasan a HTTP_PROXY, las rutas sin autorizador y el Scheduler desaparece. Las versiones instaladas, que llaman a `execute-api`, llegan ahora a la Mac.
-4. **AdMob:** URL del SSV de los dos bloques recompensados → `https://api.tintalu.com/v1/ssv`.
-5. **Copia final:** otro `dump` de AWS y `load --only-missing` (lo que el SSV escribió en AWS durante la ventana).
+La idea: dos volcados de AWS, uno antes y otro después de poner el reenvío. Lo que cambió entre los dos (filas nuevas, modificadas **y borradas**, como una cuenta eliminada) se aplica a la Mac con `delta`. Así no se pierde nada aunque muchos teléfonos sigan llamando a AWS durante la ventana. Remote Config no sirve para cortarlos a tiempo: el cliente lo relee como mucho cada 12 h.
+
+Desde `infra/` en tu equipo, con `AWS_PROFILE=af-prod AWS_REGION=sa-east-1`:
+
+1. **Primer volcado:** `node server/ddb-copy.ts dump --prefix af-prod --out prod-1.jsonl.gz`.
+2. **Carga en la Mac:** `scp` a `backups/` y, en la Mac, `docker compose exec api node ddb-copy.mjs load --prefix af-prod --endpoint http://dynamodb:8000 --in /backups/prod-1.jsonl.gz`. Comprueba que los recuentos de `dump_ok` y `load_ok` coinciden.
+3. **Reenvío en AWS:** `cdk deploy AfProdApi` con los contextos reales de prod **más** `-c forwardApiTo=https://api.tintalu.com`. Lo esperado en el `cdk diff`: las integraciones pasan a HTTP_PROXY, las rutas quedan sin autorizador y desaparece el Scheduler. Desde aquí, todo lo que llega a AWS (las versiones instaladas y el SSV) se escribe en la Mac.
+4. **AdMob:** la URL del SSV de los dos bloques recompensados pasa a `https://api.tintalu.com/v1/ssv`.
+5. **Segundo volcado y delta:** `dump` a `prod-2.jsonl.gz`, `scp` de los dos archivos a la Mac y allí `docker compose exec api node ddb-copy.mjs delta --prefix af-prod --endpoint http://dynamodb:8000 --base /backups/prod-1.jsonl.gz --new /backups/prod-2.jsonl.gz`. `delta_ok` dice cuántas filas escribió y borró. Si una misma fila cambió en AWS y en la Mac en esos pocos minutos, gana la de AWS. Después, borra `prod-1` y los volcados de la Mac; guarda `prod-2` cifrado hasta descartar la vuelta atrás. Llevan datos personales.
 6. **Comprobar:**
    - `curl -i https://api.tintalu.com/healthz` → 200;
    - `/v1/ssv` → 403;
    - `POST /v1/purchases/verify` → 401;
    - lo mismo por `https://vsublt4swh.execute-api.sa-east-1.amazonaws.com/v1/...` (el reenvío);
-   - **[NV] la consulta pasa por el reenvío:** `GET …execute-api…/v1/league?scope=global` → 401 desde la Mac (sin `Not Found`);
-   - botón de prueba del SSV en AdMob → `200 ignored`.
-7. `biz_backend_enabled = true`. Un recompensado real en el teléfono: `ssv_ok` en `docker compose logs api`. Vigilar 24 h.
-8. Publicar el AAB con el PR #6.
+   - **[NV] la consulta y el Host pasan por el reenvío:** `GET …execute-api…/v1/league?scope=global` → 401 con `{"message":"Unauthorized"}` (de la Mac) y no un error de Cloudflare;
+   - botón de prueba del SSV en AdMob → `200 ignored`;
+   - un recompensado real en el teléfono → `ssv_ok` en `docker compose logs api`.
 
-**Vuelta atrás** en las primeras horas: `cdk deploy AfProdApi` sin `forwardApiTo` (vuelve a las Lambdas) y la URL del SSV a `execute-api`. Lo escrito en la Mac entretanto se lleva a AWS con `ddb-copy.ts load --only-missing` sin `--endpoint`.
+   Si el paso [NV] falla, el reenvío no sirve: vuelve atrás (abajo) antes de seguir.
+7. Vigilar 24 h y publicar el AAB con el PR #6.
+
+**Vuelta atrás** en las primeras horas, con el mismo método al revés:
+1. `cdk deploy AfProdApi` sin `forwardApiTo` (vuelven las Lambdas) y la URL del SSV de vuelta a `execute-api`.
+2. En la Mac, `docker compose exec api node ddb-copy.mjs dump --prefix af-prod --endpoint http://dynamodb:8000 --out /backups/mac.jsonl.gz` y `scp` a tu equipo.
+3. Desde tu equipo, `delta` hacia AWS, sin `--endpoint`: `node server/ddb-copy.ts delta --prefix af-prod --base prod-2.jsonl.gz --new mac.jsonl.gz`. La base es el estado que se llevó a la Mac (`prod-2`, que hay que guardar hasta descartar la vuelta atrás). Así solo viaja a AWS lo que cambió en la Mac desde la mudanza.
 
 ## 5. Web en Cloudflare Pages
 
@@ -79,10 +93,21 @@ Va en su propia tarea (la web, `app-ads.txt`, `/r` y el borrado por web contra `
 ## 6. Después: bajar AWS y volver a AWS
 
 - **Bajar AWS:** cuando casi toda la base use la versión con `api.tintalu.com`, subir `biz_min_app_version` a esa versión (las viejas muestran «Actualiza Tintalú» y no compran) y borrar los stacks de prod y dev. Las tablas, buckets, secretos y logs de prod tienen retención y se borran a mano. Antes, un último `dump` cifrado de AWS.
-- **Volver a AWS** (tras las aprobaciones de las tiendas): desplegar el CDK en la cuenta que toque con `-c domainExtras=api`; `docker compose exec api node ddb-copy.mjs dump …` en la Mac; `load` sin `--endpoint` con el perfil de AWS (o `copy`); ventana corta con `biz_backend_enabled` y cambiar `api.tintalu.com` del túnel al CNAME de API Gateway. La app no cambia.
+- **Volver a AWS** (tras las aprobaciones de las tiendas): el mismo método de la sección 4, al revés.
+  1. Desplegar el CDK en la cuenta que toque con `-c domainExtras=api`.
+  2. Primer `dump` en la Mac y `load` sin `--endpoint` con el perfil de AWS.
+  3. Cambiar `api.tintalu.com` del túnel al CNAME de API Gateway.
+  4. Segundo `dump` en la Mac y `delta` hacia AWS.
+
+  La app no cambia.
 
 ## 7. Riesgos
 
 - **Un solo punto de fallo:** si la Mac o la conexión caen, la API cae. La app aguanta horas (cola de compras de 48 h y Liga en silencio). Pero si AdMob no reintenta los callbacks del SSV [NV], esas recompensas se revocan a las 24 h. Avisos: un chequeo de `https://api.tintalu.com/healthz` (Cloudflare o un servicio de latidos); decisión pendiente.
+- **Imágenes nuevas en la Mac**, que aprueba el dueño (regla dura 4):
+  - `node:24.23.0-alpine`;
+  - `alpine:3.22.8` (solo para dar permisos al volumen);
+  - `amazon/dynamodb-local:3.3.2`;
+  - `cloudflare/cloudflared:2025.11.1` (la misma que ya usan otros proyectos de la Mac).
 - **DynamoDB Local no es un producto de producción de AWS.** Vale para este volumen; las copias diarias y `ddb-copy` son la red de seguridad.
 - **Privacidad:** la política dice «AWS, São Paulo». Hay que actualizarla (servidor propio + Cloudflare como encargado) antes de la ventana de prod; lo revisa el abogado.

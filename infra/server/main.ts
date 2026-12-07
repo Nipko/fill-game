@@ -1,5 +1,5 @@
 // Arranque del servidor propio (Mac mini, D-035 añadido): API v1, job diario y barrido de caducados en un proceso.
-// Todo se configura por variables de entorno (deploy/mac-mini/README.md); los secretos son rutas de archivo.
+// Todo se configura por variables de entorno (docs/dev/backend-mac-mini.md); los secretos son rutas de archivo.
 import { readdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import * as path from 'node:path';
@@ -18,6 +18,7 @@ import { handler as voidedJob } from '../functions/voided-purchases-job/handler.
 import { createApp } from './app.ts';
 import type { RouteSpec } from './app.ts';
 import { firebaseIdTokenVerifier } from './auth.ts';
+import { SERVER_THROTTLE } from './limits.ts';
 import { dumpToFile } from './ddb-dump.ts';
 import { msUntilUtcHour, sweepExpired, withRetries } from './maintenance.ts';
 import { ensureTables, tableEnv, tableName, TABLES } from './tables.ts';
@@ -60,7 +61,9 @@ async function main(): Promise<void> {
     if (created.length > 0) log({ msg: 'tables_created', tables: created });
   }
 
-  const job = { lastOkMs: 0, lastError: '' };
+  // Próxima hora UTC `h`:00 contada desde dentro de un minuto: si el temporizador despierta unos milisegundos antes de
+  // la hora, no la vuelve a programar para el mismo día.
+  const nextAt = (h: number): number => msUntilUtcHour(Date.now() + 60_000, h) + 60_000;
 
   if (role === 'all' || role === 'api') {
     const routes: RouteSpec[] = contract.operations.map((op) => {
@@ -77,15 +80,15 @@ async function main(): Promise<void> {
     const app = createApp({
       routes,
       idTokens: firebaseIdTokenVerifier(projectId),
-      // Los de lib/config.ts (apiThrottle y deleteThrottle).
-      throttle: { default: { rateLimit: 50, burstLimit: 100 }, delete: { rateLimit: 2, burstLimit: 5 } },
+      throttle: SERVER_THROTTLE,
       corsOrigins: (process.env.AF_CORS_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
       health: async () => {
         try {
           await raw.send(new DescribeTableCommand({ TableName: tableName(prefix, TABLES.find((t) => t.name === 'jobs')!) }));
-          return { ok: true, detail: { env: envName, job_last_ok_ms: job.lastOkMs || null } };
+          // Público a través del túnel: sin detalles. El estado del job y de las copias va en los logs.
+          return { ok: true, detail: {} };
         } catch {
-          return { ok: false, detail: { env: envName, db: 'unreachable' } };
+          return { ok: false, detail: {} };
         }
       },
     });
@@ -95,6 +98,8 @@ async function main(): Promise<void> {
     const stop = (): void => {
       log({ msg: 'stopping' });
       server.close(() => process.exit(0));
+      // Las conexiones keep-alive del túnel no se cierran solas.
+      server.closeIdleConnections();
       setTimeout(() => process.exit(0), 10_000).unref();
     };
     process.on('SIGTERM', stop);
@@ -104,16 +109,15 @@ async function main(): Promise<void> {
   if (role === 'all' || role === 'jobs') {
     const runJob = async (): Promise<void> => {
       try {
-        // Dos reintentos, como el Scheduler de AWS; un fallo final queda en el log (voided_job_failed) y en /healthz.
+        // Dos reintentos, como el Scheduler de AWS; un fallo final queda en el log (voided_job_failed).
         await withRetries(() => voidedJob(), 2, 60_000);
-        job.lastOkMs = Date.now();
+        log({ msg: 'voided_job_done' });
       } catch (e) {
-        job.lastError = e instanceof Error ? e.name : 'error';
-        console.error(JSON.stringify({ level: 'ERROR', msg: 'voided_job_failed', err: job.lastError }));
+        console.error(JSON.stringify({ level: 'ERROR', msg: 'voided_job_failed', err: e instanceof Error ? e.name : 'error' }));
       }
-      setTimeout(() => void runJob(), msUntilUtcHour(Date.now(), 3)).unref();
+      setTimeout(() => void runJob(), nextAt(3)).unref();
     };
-    setTimeout(() => void runJob(), msUntilUtcHour(Date.now(), 3)).unref();
+    setTimeout(() => void runJob(), nextAt(3)).unref();
 
     const sweep = async (): Promise<void> => {
       try {
@@ -123,6 +127,7 @@ async function main(): Promise<void> {
         console.error(JSON.stringify({ level: 'ERROR', msg: 'sweep_failed', err: e instanceof Error ? e.name : 'error' }));
       }
     };
+    setTimeout(() => void sweep(), 5 * 60_000).unref();
     setInterval(() => void sweep(), 3600_000).unref();
 
     // Copia diaria a las 04:00 UTC en AF_BACKUP_DIR (una carpeta del anfitrión); se guardan las últimas 14.
@@ -138,9 +143,9 @@ async function main(): Promise<void> {
         } catch (e) {
           console.error(JSON.stringify({ level: 'ERROR', msg: 'backup_failed', err: e instanceof Error ? e.name : 'error' }));
         }
-        setTimeout(() => void backup(), msUntilUtcHour(Date.now(), 4)).unref();
+        setTimeout(() => void backup(), nextAt(4)).unref();
       };
-      setTimeout(() => void backup(), msUntilUtcHour(Date.now(), 4)).unref();
+      setTimeout(() => void backup(), nextAt(4)).unref();
     }
     if (role === 'jobs') setInterval(() => undefined, 1 << 30); // mantiene vivo el proceso sin servidor HTTP
   }

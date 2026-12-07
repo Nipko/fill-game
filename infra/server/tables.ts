@@ -1,5 +1,5 @@
 // Esquema de las 10 tablas de DynamoDB para el servidor propio (DynamoDB Local en la Mac mini). Es copia de
-// lib/data-stack.ts: el test test/server/tables.test.ts compara las dos con la plantilla sintetizada, así que no se
+// lib/data-stack.ts: el test de test/server/server.test.ts compara las dos con la plantilla sintetizada, así que no se
 // pueden separar sin que falle.
 import { CreateTableCommand, DescribeTableCommand, ResourceNotFoundException } from '@aws-sdk/client-dynamodb';
 import type { CreateTableCommandInput, DynamoDBClient } from '@aws-sdk/client-dynamodb';

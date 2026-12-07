@@ -27,6 +27,7 @@ export function firebaseIdTokenVerifier(projectId: string, keys: JWTVerifyGetKey
           issuer: `https://securetoken.google.com/${projectId}`,
           audience: projectId,
           algorithms: ['RS256'],
+          requiredClaims: ['exp', 'iat', 'sub'],
         });
         if (typeof payload.sub !== 'string' || payload.sub.length === 0) return null;
         const claims: Claims = {};
