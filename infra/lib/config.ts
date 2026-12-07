@@ -90,6 +90,12 @@ export interface AfConfig {
   readonly logRetentionDays: 30;
   /** Umbral diario de la alarma de la cuota de integridad: 70 % de 10.000 (plan §1; F5-4). */
   readonly integrityDailyAlarm: number;
+  /**
+   * Reenvío de la API (D-035, añadido de la Mac mini): con `-c forwardApiTo=https://api.<dominio>`, las rutas de esta
+   * API dejan de llamar a las Lambdas y reenvían la petición tal cual a ese origen (las versiones ya instaladas
+   * tienen el host execute-api compilado). Sin él, la API normal.
+   */
+  readonly forwardApiTo?: string;
 }
 
 /**
@@ -257,6 +263,14 @@ export function loadConfig(ctx: ContextReader): AfConfig {
   }
   if (noDomain && domain !== undefined) throw new Error('El contexto "noDomain" no admite también "domain".');
 
+  const forwardApiTo = str(ctx, 'forwardApiTo');
+  if (forwardApiTo !== undefined) {
+    if (!/^https:\/\/[a-z0-9.-]+[a-z0-9]$/.test(forwardApiTo)) {
+      throw new Error('El contexto "forwardApiTo" debe ser un origen https sin ruta ni barra final (https://api.tintalu.com).');
+    }
+    if (webOnly) throw new Error('Con "webOnly" no hay API que reenviar.');
+  }
+
   // El verificador falso de Play solo existe en dev (plan §4); un test de stacks lo comprueba en prod.
   const fakePlayVerifier = !isProd;
 
@@ -283,5 +297,6 @@ export function loadConfig(ctx: ContextReader): AfConfig {
     deleteThrottle: { rateLimit: 2, burstLimit: 5 },
     logRetentionDays: 30,
     integrityDailyAlarm: 7000,
+    forwardApiTo,
   };
 }

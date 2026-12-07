@@ -1,0 +1,4 @@
+# Lo prepara el dueño en la Mac mini; nunca en git.
+.env
+secrets/
+backups/
