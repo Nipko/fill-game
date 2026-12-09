@@ -98,7 +98,9 @@ Desde `infra/` en tu equipo, con `AWS_PROFILE=af-prod AWS_REGION=sa-east-1`:
 
 ## 5. Web en Cloudflare Pages
 
-La misma web que hoy sirve CloudFront, sin cambiar su contenido, en un proyecto de Pages de la cuenta de Cloudflare que ya tiene el DNS de `tintalu.com`. Los agentes no despliegan ni tocan el DNS: estos pasos son del dueño.
+**Estado (2026-12-09): hecho.** Proyecto de Pages `tintalu` (subida con Wrangler, rama de producción `main`, `AF_PACKAGE_NAME` como secreto de Production), con `tintalu.com` y `www.tintalu.com` como dominios propios. Cloudflare sustituyó los dos CNAME a `d3nlm9pttw6tyx.cloudfront.net` (sin proxy) por CNAME a `tintalu.pages.dev` (con proxy): para volver atrás, se quitan los dominios del proyecto y se ponen esos CNAME de nuevo. Comprobado en los dos dominios: páginas, cabeceras sin `X-Robots-Tag`, `/r` y el borrado por web desde el navegador (código falso → «No encontramos ese código»). Falta borrar `AfProdWeb` pasada una semana.
+
+La misma web que servía CloudFront, sin cambiar su contenido, en un proyecto de Pages de la cuenta de Cloudflare que ya tiene el DNS de `tintalu.com`. Los agentes no despliegan ni tocan el DNS: estos pasos son del dueño.
 
 **Qué hay en el repositorio**
 
