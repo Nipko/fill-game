@@ -98,7 +98,35 @@ Desde `infra/` en tu equipo, con `AWS_PROFILE=af-prod AWS_REGION=sa-east-1`:
 
 ## 5. Web en Cloudflare Pages
 
-Va en su propia tarea (la web, `app-ads.txt`, `/r` y el borrado por web contra `https://api.tintalu.com`; el servidor ya admite CORS desde `https://tintalu.com`). Cuando esté en Pages, `tintalu.com` y `www` pasan de CloudFront a Pages en Cloudflare, y el stack `AfProdWeb` se puede borrar.
+La misma web que hoy sirve CloudFront, sin cambiar su contenido, en un proyecto de Pages de la cuenta de Cloudflare que ya tiene el DNS de `tintalu.com`. Los agentes no despliegan ni tocan el DNS: estos pasos son del dueño.
+
+**Qué hay en el repositorio**
+
+- `cd infra && npm ci && npm run web:pages` genera `infra/web/pages/dist/` (ignorada por git): el sitio con dominio de prod (canonical absolutos a `https://tintalu.com`, `robots.txt` que indexa), `app-ads.txt` y `config.json` en la raíz, y además:
+  - `_headers`: las mismas cabeceras que la política de CloudFront (CSP, HSTS de 2 años con subdominios, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, COOP…; fuente común `infra/web/src/headers.ts`), con `connect-src 'self' https://api.tintalu.com`, y `X-Robots-Tag: noindex` solo en `*.pages.dev` (con `--no-index`, en todo);
+  - `_routes.json`: la Function solo corre en `/r` y `/r/`; lo demás es estático;
+  - `config.json` = `{"deleteEnabled":true,"apiBase":"https://api.tintalu.com"}`: el formulario de borrado llama a la API de la Mac por CORS.
+- `infra/web/pages/functions/r.ts`: la Pages Function de `/r` (D-070), sin dependencias; misma lógica que la CloudFront Function (`infra/web/src/share-redirect.ts`): Android y escritorio a la ficha de Play con el UTM, iPhone/iPad a la portada. El paquete sale de la variable **`AF_PACKAGE_NAME`** del proyecto de Pages (regla 6: nunca en el código); sin ella, `/r` va a la portada.
+- Las rutas de carpeta (`/privacidad/`) las sirve Pages desde su `index.html`; sin barra final (`/privacidad`), Pages responde 308 a la ruta con barra (CloudFront la servía sin redirigir; los enlaces de la web ya llevan la barra).
+
+**Pasos del dueño**
+
+1. **Crear el proyecto** (Workers & Pages › Create › Pages), nombre p. ej. `tintalu`, de una de estas dos formas. La subida por arrastrar y soltar del panel **no** sube Functions (`/r` no funcionaría): no la uses.
+   - *Subida directa con Wrangler* (desde tu equipo; Wrangler no es dependencia del repositorio, `npx` lo descarga):
+     ```
+     cd infra && npm ci && npm run web:pages
+     cd web/pages && npx wrangler pages deploy dist --project-name tintalu --branch main
+     ```
+     Wrangler toma `functions/` de la carpeta actual: lánzalo desde `infra/web/pages`.
+   - *Conectado al repositorio* (`Nipko/fill-game`, rama `main`): directorio raíz `infra/web/pages`; comando de build `cd ../.. && npm ci && npm run web:pages`; salida `dist`; variable de build `NODE_VERSION` = `24`. **No** pongas `infra` como raíz: `infra/functions/` son las Lambdas y Pages las tomaría por Functions.
+2. **Variable** (Settings › Variables, entorno Production): `AF_PACKAGE_NAME` = `com.parallext.tintalu`. Vuelve a desplegar para que la Function la lea.
+3. **Probar en `https://tintalu.pages.dev`** (o la URL que dé el proyecto):
+   - las 3 portadas, `/privacidad/`, `/tintalu/eliminar-cuenta/`, `/app-ads.txt`, `/robots.txt` y `/config.json`;
+   - `curl -sI https://tintalu.pages.dev/` → la CSP con `https://api.tintalu.com`, `Strict-Transport-Security` y `X-Robots-Tag: noindex, nofollow` (solo en `pages.dev`);
+   - `curl -sI -A Android https://tintalu.pages.dev/r` → 302 a `play.google.com/…id=com.parallext.tintalu&referrer=…`; con `-A iPhone`, 302 a `/`;
+   - el borrado por web **no** funciona desde `pages.dev`: la API solo responde CORS a `https://tintalu.com` y `https://www.tintalu.com`. Se prueba tras el paso 4.
+4. **Pasar el dominio** (con la API de la Mac ya en `api.tintalu.com`): en el proyecto, Custom domains › añadir `tintalu.com` y `www.tintalu.com`. Cloudflare pide sustituir los CNAME actuales (sin proxy, hacia `*.cloudfront.net`, salida `WebDnsRecords` de `AfProdWeb`): acéptalo o bórralos antes. En unos minutos, repite las pruebas del paso 3 en `https://tintalu.com` (ahora sin `X-Robots-Tag`) y haz un borrado por web con un código de prueba (404 `code_not_found` basta para ver que la API responde por CORS).
+5. **Vuelta atrás:** mientras exista `AfProdWeb`, basta con quitar los dominios del proyecto de Pages y volver a poner los dos CNAME hacia CloudFront. Pasada una semana sin problemas, el stack `AfProdWeb` se puede borrar (sección 6).
 
 ## 6. Después: bajar AWS y volver a AWS
 

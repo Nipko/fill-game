@@ -1,7 +1,8 @@
 // Llamadas del borrado por web (08 §11; contrato v1: deleteRequest y deleteConfirm). Sin DOM: recibe `fetch`
-// para poder probarlo. Las rutas van al mismo origen (el stack Web reenvía /v1/account/delete-* a la API), así que
-// la CSP `connect-src 'self'` basta y no hace falta CORS. Las rutas web no piden App Check ni sesión
-// (index.json: auth none, integrity false).
+// para poder probarlo. Dos modos según /config.json: en CloudFront, mismo origen (el stack Web reenvía
+// /v1/account/delete-* a la API; `apiBase` vacía y CSP `connect-src 'self'`, sin CORS); en Cloudflare Pages, la API en
+// otro origen (`apiBase` = `https://api.tintalu.com`, que la CSP de `_headers` admite y que responde CORS a la web).
+// Las rutas web no piden App Check ni sesión (index.json: auth none, integrity false).
 import { isValidAccountCode, normalizeAccountCode } from './account-code.ts';
 
 export type FlowError =
@@ -22,15 +23,20 @@ const REQUEST_TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 /** Si la respuesta 429 no dice cuánto esperar (p. ej. el límite de API Gateway), se sugiere un minuto. */
 const DEFAULT_RETRY_S = 60;
 
+/** Origen https sin ruta, query ni barra final (en minúsculas): la API en otro dominio (Cloudflare Pages). */
+const API_ORIGIN_RE = /^https:\/\/([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}(:[0-9]{1,5})?$/;
+
 /**
- * Base de la API desde /config.json (lo escribe el stack Web al desplegar). Solo se admite el mismo origen:
- * '' o una ruta absoluta sin barra final, nunca otro host (la CSP lo bloquearía igual).
+ * Base de la API desde /config.json (lo escribe el stack Web al desplegar, o el generador en la variante de Pages).
+ * Mismo origen: '' o una ruta absoluta sin barra final. Otro origen: solo `https://<dominio>` sin ruta ni barra final;
+ * la CSP de cada despliegue limita además a qué origen se puede conectar.
  */
 export function resolveApiBase(config: unknown): string | null {
   if (typeof config !== 'object' || config === null) return null;
   const base = (config as { apiBase?: unknown }).apiBase;
   if (typeof base !== 'string') return null;
   if (base === '') return '';
+  if (API_ORIGIN_RE.test(base)) return base;
   if (!base.startsWith('/') || base.startsWith('//') || base.endsWith('/')) return null;
   if (!/^[A-Za-z0-9/_-]+$/.test(base)) return null;
   return base;

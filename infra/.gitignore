@@ -4,3 +4,5 @@ cdk.out/
 .cdk.staging/
 coverage/
 *.tsbuildinfo
+# Salida de la variante de Cloudflare Pages (npm run web:pages): se genera, no se versiona.
+web/pages/dist/

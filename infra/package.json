@@ -14,6 +14,7 @@
     "synth": "cdk synth",
     "web:build": "node web/build.ts",
     "web:check": "node web/build.ts --check",
+    "web:pages": "node web/build.ts --pages web/pages/dist",
     "league:levels": "node tools/league-levels.ts",
     "league:check": "node tools/league-levels.ts --check"
   },

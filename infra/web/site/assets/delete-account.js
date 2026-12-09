@@ -35,11 +35,13 @@
   var DELETE_CONFIRM_PATH = "/v1/account/delete-confirm";
   var REQUEST_TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
   var DEFAULT_RETRY_S = 60;
+  var API_ORIGIN_RE = /^https:\/\/([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}(:[0-9]{1,5})?$/;
   function resolveApiBase(config) {
     if (typeof config !== "object" || config === null) return null;
     const base = config.apiBase;
     if (typeof base !== "string") return null;
     if (base === "") return "";
+    if (API_ORIGIN_RE.test(base)) return base;
     if (!base.startsWith("/") || base.startsWith("//") || base.endsWith("/")) return null;
     if (!/^[A-Za-z0-9/_-]+$/.test(base)) return null;
     return base;
