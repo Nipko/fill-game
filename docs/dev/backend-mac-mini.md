@@ -110,7 +110,7 @@ La misma web que servía CloudFront, sin cambiar su contenido, en un proyecto de
   - `config.json` = `{"deleteEnabled":true,"apiBase":"https://api.tintalu.com"}`: el formulario de borrado llama a la API de la Mac por CORS.
 - `infra/web/pages/functions/r.ts`: la Pages Function de `/r` (D-070), sin dependencias; misma lógica que la CloudFront Function (`infra/web/src/share-redirect.ts`): Android y escritorio a la ficha de Play con el UTM, iPhone/iPad a la portada. El paquete sale de la variable **`AF_PACKAGE_NAME`** del proyecto de Pages (regla 6: nunca en el código); sin ella, `/r` va a la portada.
 - Las rutas de carpeta (`/privacidad/`) las sirve Pages desde su `index.html`; sin barra final (`/privacidad`), Pages responde 308 a la ruta con barra (CloudFront la servía sin redirigir; los enlaces de la web ya llevan la barra).
-- Una ruta que no existe: como la salida no tiene `404.html`, Pages la trata como una SPA y responde 200 con la portada en español (CloudFront daba el error de S3). Un `404.html` propio sería un cambio de contenido, aparte.
+- Una ruta que no existe responde 404 con la página `404.html` más cercana: `/en/…` y `/pt-br/…` tienen la suya y el resto cae en la de la raíz, en español (`NOT_FOUND_PATHS` en `infra/web/src/site.ts`; llevan `noindex`). CloudFront no las usa: sigue dando el error de S3.
 
 **Pasos del dueño**
 
