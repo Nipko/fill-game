@@ -371,18 +371,18 @@ describe('web/site', () => {
     expect(() => renderSite({ indexable: true })).toThrow(/indexable/);
   });
 
-  it('app-ads.txt: solo las líneas activas, AdMob (D-049, las dos cuentas por D-073) Unity Ads (añadido de D-049 del 2026-10-27) y sus vendedores, sin comentarios (D-064)', () => {
+  it('app-ads.txt: solo las líneas activas, AdMob (D-049; solo la cuenta de Parallext, LLC desde que se canceló la anterior, D-073) Unity Ads (añadido de D-049 del 2026-10-27) y sus vendedores, sin comentarios (D-064)', () => {
     const ads = site.get('app-ads.txt') ?? '';
     const lines = ads.split('\n').filter((l) => l.trim() !== '');
-    // Las dos cuentas de AdMob durante la transición (D-073): la anterior sirve hasta que no quede tráfico de su build.
-    expect(lines.slice(0, 3)).toEqual([
-      'google.com, pub-2916158449453694, DIRECT, f08c47fec0942fa0',
+    // La cuenta anterior de AdMob se canceló el 2026-12-09: su línea ya no autoriza a nadie y no debe volver.
+    expect(lines.slice(0, 2)).toEqual([
       'google.com, pub-6913347222770739, DIRECT, f08c47fec0942fa0',
       'unity.com, 20067668703382, DIRECT',
     ]);
+    expect(ads).not.toContain('pub-2916158449453694');
     // Los vendedores autorizados que recomienda Unity Ads para la organización 20067668703382 (164 líneas, 2026-12-02),
     // tal como los da su panel: formato IAB, sin repetidas.
-    expect(lines).toHaveLength(3 + 164);
+    expect(lines).toHaveLength(2 + 164);
     expect(lines).toContain('unity.com, 157808004, DIRECT, 96cabb5fbdde37a7');
     for (const l of lines) expect(l, l).toMatch(/^[a-z0-9.-]+, [A-Za-z0-9_-]+, (DIRECT|RESELLER)(, [a-z0-9]+)?$/);
     expect(new Set(lines).size).toBe(lines.length);
