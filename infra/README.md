@@ -47,6 +47,7 @@ npm run lint
 npm run typecheck
 npm test
 npm run web:check        # web/site al día con web/build.ts
+npm run web:pages        # variante de Cloudflare Pages en web/pages/dist/ (docs/dev/backend-mac-mini.md §5)
 npx cdk synth -c env=dev
 npx cdk synth -c env=prod -c domain=tintalu.com -c firebaseAppIds=1:123456789:android:0123456789abcdef   # id de mentira para validar
 npx cdk synth -c env=prod -c domain=tintalu.com -c webOnly=true                                         # solo la web de prod con DNS externo (D-044)

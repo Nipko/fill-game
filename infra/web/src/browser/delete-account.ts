@@ -1,7 +1,7 @@
 // Script de la página de eliminación de cuenta (08 §11). Sin dependencias ni terceros; los textos salen de los
 // atributos data-msg-* del formulario, que el generador escribe en cada idioma. La base de la API sale de
-// /config.json, que escribe el stack Web al desplegar (nunca fija en el HTML). Sin API (modo solo web, D-044),
-// config.json lo desactiva: se muestra el aviso #delete-soon y el formulario no aparece ni envía nada.
+// /config.json, que escribe el stack Web al desplegar o el generador en la variante de Cloudflare Pages (nunca fija en
+// el HTML). Sin API (modo solo web, D-044), config.json lo desactiva: se muestra el aviso #delete-soon y el formulario no aparece ni envía nada.
 import { formatAccountCode, isValidAccountCode, normalizeAccountCode } from './account-code.ts';
 import type { FlowError, WebDeleteConfig } from './delete-flow.ts';
 import { confirmDeletion, requestDeletion, resolveWebConfig } from './delete-flow.ts';

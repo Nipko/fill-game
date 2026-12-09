@@ -3,13 +3,21 @@
 // con esbuild, sin dependencias externas). web/site/ es su salida: no se edita a mano.
 //
 //   node web/build.ts           escribe web/site/ (borra lo que ya no genera)
-//   node web/build.ts --check   código 1 si web/site/ no coincide con lo generado
+//   node web/build.ts --check   código 1 si web/site/ no coincide con lo generado (y comprueba que la variante de
+//                               Cloudflare Pages se genera)
+//   node web/build.ts --pages <carpeta> [--origin https://…] [--api-base https://…] [--no-index]
+//                               escribe la variante de Cloudflare Pages (npm run web:pages → web/pages/dist/)
 //
 // web/site/ es la variante sin dominio (dev y prod en *.cloudfront.net): enlaces canonical y hreflang relativos y un
 // robots.txt que no deja indexar. Con dominio, el stack Web llama a renderSite({ origin, indexable }) al sintetizar
 // (lib/web-site.ts): el mismo generador y las mismas fuentes, con canonical y hreflang absolutos y, solo en prod con
 // dominio, un robots.txt que deja indexar. Las dos variantes solo difieren en esas URL y en robots.txt (lo prueba
 // test/web/site.test.ts).
+//
+// Variante de Cloudflare Pages (docs/dev/backend-mac-mini.md §5): la de dominio de arriba más `_headers` (las mismas
+// cabeceras que CloudFront, web/src/headers.ts, con connect-src hacia la API), `_routes.json` (la Function de /r,
+// web/pages/functions/r.ts, solo corre en /r) y `config.json` con el borrado contra la API de otro origen (CORS).
+// No se versiona: se genera para subirla (web/pages/dist/, ignorada).
 //
 // Marcadores en los fragmentos:
 //   {{page:<id>}}          ruta de esa página en el mismo idioma
@@ -19,6 +27,7 @@ import { buildSync } from 'esbuild';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pagesHeadersFile } from './src/headers.ts';
 import type { Lang, PageDef, PageId } from './src/site.ts';
 import { LANGS, PAGE_IDS, PAGES, UI, pagePath } from './src/site.ts';
 
@@ -238,6 +247,59 @@ export function renderSite(opts: SiteOptions = {}): Map<string, string> {
   return out;
 }
 
+/** Opciones de la variante de Cloudflare Pages. */
+export interface PagesOptions {
+  /** Origen público de la web (canonical y hreflang absolutos). */
+  readonly origin: string;
+  /** Base de la API del borrado por web: un origen https, sin ruta ni barra final (va en config.json y en connect-src). */
+  readonly apiBase: string;
+  /** robots.txt y X-Robots-Tag dejan indexar (prod). Aun así, *.pages.dev nunca se indexa. */
+  readonly indexable: boolean;
+}
+
+/** Valores de prod de la variante de Pages (decisión del dueño del 2026-12-07: la API en api.tintalu.com). */
+export const PAGES_DEFAULTS: PagesOptions = {
+  origin: 'https://tintalu.com',
+  apiBase: 'https://api.tintalu.com',
+  indexable: true,
+};
+
+/** Rutas en las que corre una Pages Function (web/pages/functions/): solo /r; el resto se sirve estático. */
+export const PAGES_FUNCTION_ROUTES = ['/r', '/r/'] as const;
+
+/** Variante de Cloudflare Pages: el sitio con dominio más `_headers`, `_routes.json` y `config.json`. */
+export function renderPagesSite(opts: PagesOptions = PAGES_DEFAULTS): Map<string, string> {
+  if (!ORIGIN_RE.test(opts.apiBase)) {
+    throw new Error(`Base de la API no válida para Pages: ${opts.apiBase} (se espera https://<dominio>, sin barra final).`);
+  }
+  const out = renderSite({ origin: opts.origin, indexable: opts.indexable });
+  out.set('_headers', pagesHeadersFile({ connect: [opts.apiBase], indexable: opts.indexable }));
+  out.set('_routes.json', JSON.stringify({ version: 1, include: [...PAGES_FUNCTION_ROUTES], exclude: [] }, null, 2) + '\n');
+  out.set('config.json', JSON.stringify({ deleteEnabled: true, apiBase: opts.apiBase }) + '\n');
+  return out;
+}
+
+function argValue(name: string): string | undefined {
+  const i = process.argv.indexOf(name);
+  if (i < 0) return undefined;
+  const v = process.argv[i + 1];
+  if (v === undefined || v.startsWith('--')) throw new Error(`Falta el valor de ${name}`);
+  return v;
+}
+
+function writePagesSite(dir: string): void {
+  const opts: PagesOptions = {
+    origin: argValue('--origin') ?? PAGES_DEFAULTS.origin,
+    apiBase: argValue('--api-base') ?? PAGES_DEFAULTS.apiBase,
+    indexable: !process.argv.includes('--no-index'),
+  };
+  const site = renderPagesSite(opts);
+  const out = path.resolve(dir);
+  mkdirSync(out, { recursive: true });
+  writeSiteTo(out, site);
+  console.log(`Cloudflare Pages: ${site.size} archivos en ${out} (origen ${opts.origin}, API ${opts.apiBase}, ${opts.indexable ? 'indexable' : 'sin indexar'})`);
+}
+
 function listFiles(dir: string, base = dir): string[] {
   if (!existsSync(dir)) return [];
   const files: string[] = [];
@@ -297,7 +359,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       console.error(`web/site no está al día (node web/build.ts):\n  ${problems.join('\n  ')}`);
       process.exit(1);
     }
-    console.log('web/site: identico');
+    renderPagesSite();
+    console.log('web/site: identico; variante de Pages: se genera');
+  } else if (process.argv.includes('--pages')) {
+    const dir = argValue('--pages');
+    if (dir === undefined) throw new Error('Falta la carpeta de --pages');
+    writePagesSite(dir);
   } else {
     writeSite();
   }

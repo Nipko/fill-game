@@ -43,9 +43,13 @@ describe('resolveApiBase', () => {
     expect(resolveApiBase(webRuntimeConfig(DEV_CONFIG, true))).toBe('');
   });
 
-  it('solo admite el mismo origen', () => {
+  it('admite el mismo origen o un origen https sin ruta (Cloudflare Pages); la CSP limita a cuál', () => {
     expect(resolveApiBase({ apiBase: '/api' })).toBe('/api');
-    for (const bad of ['https://evil.example', '//evil.example', '/api/', 'api', '/a b', null, 3]) {
+    expect(resolveApiBase({ apiBase: 'https://api.tintalu.com' })).toBe('https://api.tintalu.com');
+    expect(resolveApiBase({ apiBase: 'https://api.example.com:8443' })).toBe('https://api.example.com:8443');
+    const notOrigins = ['http://api.tintalu.com', 'https://api.tintalu.com/', 'https://api.tintalu.com/v1', 'https://api.tintalu.com?x=1',
+      'https://user@api.tintalu.com', 'https://API.tintalu.com', 'javascript:alert(1)', 'https://', 'https://localhost'];
+    for (const bad of ['//evil.example', '/api/', 'api', '/a b', null, 3, ...notOrigins]) {
       expect(resolveApiBase({ apiBase: bad })).toBeNull();
     }
     expect(resolveApiBase(null)).toBeNull();
@@ -67,7 +71,7 @@ describe('resolveWebConfig (formulario con y sin API)', () => {
   });
 
   it('cualquier otra cosa no es válida (ni activa ni el aviso)', () => {
-    for (const bad of [null, 'x', 3, {}, { apiBase: '' }, { deleteEnabled: 'false' }, { deleteEnabled: true }, { deleteEnabled: true, apiBase: 'https://evil.example' }]) {
+    for (const bad of [null, 'x', 3, {}, { apiBase: '' }, { deleteEnabled: 'false' }, { deleteEnabled: true }, { deleteEnabled: true, apiBase: 'http://evil.example' }]) {
       expect(resolveWebConfig(bad), JSON.stringify(bad)).toEqual({ kind: 'invalid' });
     }
   });
@@ -123,6 +127,13 @@ describe('requestDeletion', () => {
     const { fn, calls } = fakeFetch(200, { request_token: TOKEN, expires_in_s: 300 });
     await requestDeletion(fn, '/api', CODE);
     expect(calls[0].url).toBe('/api' + DELETE_REQUEST_PATH);
+  });
+
+  it('con la API en otro origen (Cloudflare Pages), llama a ese origen sin cookies ni redirecciones', async () => {
+    const { fn, calls } = fakeFetch(200, { request_token: TOKEN, expires_in_s: 300 });
+    expect((await requestDeletion(fn, 'https://api.tintalu.com', CODE)).kind).toBe('ok');
+    expect(calls[0].url).toBe('https://api.tintalu.com' + DELETE_REQUEST_PATH);
+    expect(calls[0].init).toMatchObject({ method: 'POST', credentials: 'omit', redirect: 'error' });
   });
 });
 

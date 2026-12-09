@@ -1,7 +1,9 @@
 // F1-2 · web-stack: web estática en S3 privado + CloudFront con OAC, TLS 1.2+, cabeceras de seguridad
 // y noindex salvo en prod con dominio. Dominio y ACM solo con config.domain (Q-AWS-9; con DNS externo, D-044).
 // Las rutas del borrado por web (/v1/account/delete-*) pasan por esta misma distribución hacia la API: mismo origen
-// y sin CORS. Sin API (modo solo web, D-044) no hay esa ruta y config.json desactiva el formulario.
+// y sin CORS. Las cabeceras y /r comparten fuente con la variante de Cloudflare Pages (web/src/headers.ts y
+// web/src/share-redirect.ts; docs/dev/backend-mac-mini.md §5). Sin API (modo solo web, D-044) no hay esa ruta y
+// config.json desactiva el formulario.
 import { CfnOutput, Duration, Fn, RemovalPolicy, Stack } from 'aws-cdk-lib';
 import type { StackProps } from 'aws-cdk-lib';
 import type { ICertificate } from 'aws-cdk-lib/aws-certificatemanager';
@@ -38,6 +40,14 @@ import type { Construct } from 'constructs';
 import type { AfConfig } from './config.ts';
 import { AccessLogsBucket, privateBucket } from './constructs/private-bucket.ts';
 import { ack } from './nag.ts';
+import { HSTS_MAX_AGE_DAYS, PERMISSIONS_POLICY, ROBOTS_NOINDEX, webCsp } from '../web/src/headers.ts';
+import {
+  IOS_UA_PATTERN,
+  SHARE_CACHE_CONTROL,
+  SHARE_REDIRECT_IOS,
+  SHARE_REFERRER,
+  shareStoreTarget,
+} from '../web/src/share-redirect.ts';
 import { deployableSiteDir, isIndexable } from './web-site.ts';
 
 export interface WebStackProps extends StackProps {
@@ -48,20 +58,8 @@ export interface WebStackProps extends StackProps {
   readonly certificate?: ICertificate;
 }
 
-/** CSP de la web estática: nada de terceros; las llamadas a la API van al mismo origen. */
-export const WEB_CSP = [
-  "default-src 'self'",
-  "script-src 'self'",
-  "style-src 'self'",
-  "img-src 'self' data:",
-  "font-src 'self'",
-  "connect-src 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-  'upgrade-insecure-requests',
-].join('; ');
+/** CSP de la web estática en CloudFront: nada de terceros; las llamadas a la API van al mismo origen. */
+export const WEB_CSP = webCsp();
 
 /** Archivo de configuración de despliegue que lee la web (no está en web/site/: lo escribe este stack). */
 export const WEB_RUNTIME_CONFIG_FILE = 'config.json';
@@ -81,25 +79,17 @@ export function webRuntimeConfig(_config: AfConfig, hasApi: boolean): WebRuntime
   return hasApi ? { deleteEnabled: true, apiBase: '' } : { deleteEnabled: false };
 }
 
-/** UTM del enlace de «Compartir» del Reto del río (D-070): fuente share, medio reto, campaña daily. */
-export const SHARE_REFERRER = 'utm_source%3Dshare%26utm_medium%3Dreto%26utm_campaign%3Ddaily';
+export { SHARE_REDIRECT_IOS, SHARE_REFERRER };
 
 /**
  * Destino de `/r` en Android y el resto: la ficha de Google Play del `packageName` de la configuración (dev, el provisional;
  * prod, el de `-c packageName`), con el UTM de D-070. Sin `packageName` (prod sin él), la portada de la web. El paquete nunca
- * se escribe en el código (regla 6 de CLAUDE.md): llega por contexto de CDK.
+ * se escribe en el código (regla 6 de CLAUDE.md): llega por contexto de CDK. La Pages Function hace lo mismo
+ * (web/src/share-redirect.ts).
  */
 export function shareRedirectTarget(config: AfConfig): string {
-  if (config.packageName === undefined) return '/';
-  return `https://play.google.com/store/apps/details?id=${encodeURIComponent(config.packageName)}&referrer=${SHARE_REFERRER}`;
+  return shareStoreTarget(config.packageName);
 }
-
-/**
- * Destino de `/r` en iPhone, iPad y iPod: nunca Play. TODO(dueño): cuando exista la ficha del App Store (iOS aún no está
- * publicado, D-067), decidir si va ahí (y llevar su id por contexto de CDK, como `packageName`); hasta entonces, la portada.
- * Nota: el iPad con iPadOS 13+ dice ser un Mac en el agente de usuario y no se puede distinguir aquí: va a Play como un escritorio.
- */
-export const SHARE_REDIRECT_IOS = '/';
 
 /**
  * CloudFront Function de la web: reescribe /ruta/ y /ruta a /ruta/index.html y redirige /r (el enlace de «Compartir» del
@@ -114,13 +104,13 @@ export function indexRewriteCode(config: AfConfig): string {
   var uri = request.uri;
   if (uri === '/r' || uri === '/r/') {
     var ua = request.headers['user-agent'] ? request.headers['user-agent'].value : '';
-    var target = /iPhone|iPad|iPod/.test(ua) ? ${ios} : ${store};
+    var target = /${IOS_UA_PATTERN}/.test(ua) ? ${ios} : ${store};
     return {
       statusCode: 302,
       statusDescription: 'Found',
       headers: {
         location: { value: target },
-        'cache-control': { value: 'private, max-age=300' },
+        'cache-control': { value: ${JSON.stringify(SHARE_CACHE_CONTROL)} },
         vary: { value: 'User-Agent' },
       },
     };
@@ -160,7 +150,7 @@ export class WebStack extends Stack {
         frameOptions: { frameOption: HeadersFrameOption.DENY, override: true },
         referrerPolicy: { referrerPolicy: HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN, override: true },
         strictTransportSecurity: {
-          accessControlMaxAge: Duration.days(730),
+          accessControlMaxAge: Duration.days(HSTS_MAX_AGE_DAYS),
           includeSubdomains: true,
           preload: false,
           override: true,
@@ -169,10 +159,10 @@ export class WebStack extends Stack {
       },
       customHeadersBehavior: {
         customHeaders: [
-          { header: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()', override: true },
+          { header: 'Permissions-Policy', value: PERMISSIONS_POLICY, override: true },
           { header: 'Cross-Origin-Opener-Policy', value: 'same-origin', override: true },
           // Solo se indexa prod con dominio (D-044); dev y prod en *.cloudfront.net, nunca (F1-2).
-          ...(isIndexable(config) ? [] : [{ header: 'X-Robots-Tag', value: 'noindex, nofollow', override: true }]),
+          ...(isIndexable(config) ? [] : [{ header: 'X-Robots-Tag', value: ROBOTS_NOINDEX, override: true }]),
         ],
       },
     });
