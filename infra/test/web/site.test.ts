@@ -5,7 +5,7 @@ import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MARKER_RE, OUT_DIR, diffSite, fileForPath, renderSite, robotsTxt } from '../../web/build.ts';
 import type { Lang, PageDef } from '../../web/src/site.ts';
-import { LANGS, PAGES, UI } from '../../web/src/site.ts';
+import { LANGS, NOT_FOUND_PATHS, PAGES, UI } from '../../web/src/site.ts';
 import { WEB_RUNTIME_CONFIG_FILE } from '../../lib/web-stack.ts';
 
 const site = renderSite();
@@ -66,7 +66,10 @@ describe('web/site', () => {
   });
 
   it('los 3 idiomas tienen las mismas páginas, y no hay páginas sueltas', () => {
-    const expected = PAGES.flatMap((p) => LANGS.map((l) => fileForPath(p.path[l]))).sort();
+    const expected = [
+      ...PAGES.flatMap((p) => LANGS.map((l) => fileForPath(p.path[l]))),
+      ...LANGS.map((l) => NOT_FOUND_PATHS[l].slice(1)),
+    ].sort();
     expect(HTML_FILES.sort()).toEqual(expected);
     expect(listFiles(OUT_DIR).filter((f) => f.endsWith('.html')).sort()).toEqual(expected);
     // La ruta canónica del borrado de 08 §11.
@@ -85,6 +88,29 @@ describe('web/site', () => {
         expect(markers(doc).length > 0, `${page.id} ${lang}: aviso de versión previa`).toBe(page.draft);
         expect(doc.includes('<form id="delete-form"'), `${page.id} ${lang}`).toBe(page.id === 'delete');
       }
+    }
+  });
+
+  it('404 por idioma: en la raíz y en las carpetas de en y pt-br, sin canonical, con noindex y enlace a su portada', () => {
+    expect(NOT_FOUND_PATHS).toEqual({ 'es-419': '/404.html', en: '/en/404.html', 'pt-BR': '/pt-br/404.html' });
+    const home = PAGES.find((p) => p.id === 'home')!;
+    const titles = new Set<string>();
+    for (const lang of LANGS) {
+      const doc = site.get(NOT_FOUND_PATHS[lang].slice(1)) ?? '';
+      const where = `404 ${lang}`;
+      expect(NOT_FOUND_PATHS[lang].startsWith(home.path[lang]), `${where}: en la carpeta de su idioma`).toBe(true);
+      expect(doc.startsWith('<!doctype html>\n<html lang="' + lang + '">'), where).toBe(true);
+      expect(doc, where).toContain('<meta name="robots" content="noindex">');
+      expect(doc, where).not.toMatch(/rel="(canonical|alternate)"/);
+      expect(doc.match(/<h1[\s>]/g), where).toHaveLength(1);
+      expect(doc, where).toContain(`<h1>${UI[lang].notFound.title}</h1>`);
+      expect(doc, where).toContain(`<a href="${home.path[lang]}">${UI[lang].notFound.home}</a>`);
+      for (const l of LANGS) expect(doc, where).toContain(`<a href="${home.path[l]}" hreflang="${l}" lang="${l}"`);
+      titles.add(UI[lang].notFound.title);
+    }
+    expect(titles.size).toBe(LANGS.length);
+    for (const key of ['title', 'description', 'body', 'home'] as const) {
+      expect(new Set(LANGS.map((l) => UI[l].notFound[key])).size, key).toBe(LANGS.length);
     }
   });
 

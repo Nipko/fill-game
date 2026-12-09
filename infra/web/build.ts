@@ -29,7 +29,7 @@ import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pagesHeadersFile } from './src/headers.ts';
 import type { Lang, PageDef, PageId } from './src/site.ts';
-import { LANGS, PAGE_IDS, PAGES, UI, pagePath } from './src/site.ts';
+import { LANGS, NOT_FOUND_PATHS, PAGE_IDS, PAGES, UI, pagePath } from './src/site.ts';
 
 export const WEB_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const SRC_DIR = path.join(WEB_DIR, 'src');
@@ -138,26 +138,34 @@ function renderContent(page: PageDef, lang: Lang): string {
   return html.replace(MARKER_RE, (m) => `<mark class="pending">${m}</mark>`);
 }
 
-function renderPage(page: PageDef, lang: Lang, opts: SiteOptions): string {
+/** Partes de una página que cambian; la plantilla (cabecera, selector de idioma y pie) es la misma para todas. */
+interface Shell {
+  readonly lang: Lang;
+  readonly bodyClass: string;
+  readonly title: string;
+  readonly description: string;
+  /** Líneas extra de <head> tras la hoja de estilo (canonical, hreflang, robots, script), ya sangradas. */
+  readonly head: string;
+  /** Destino de cada idioma en el selector. */
+  readonly langLinks: Record<Lang, string>;
+  /** Página del pie marcada como actual, si la hay. */
+  readonly current?: PageId;
+  readonly draft: boolean;
+  readonly main: string;
+}
+
+function renderShell(p: Shell): string {
+  const { lang } = p;
   const ui = UI[lang];
-  const title = page.id === 'home' ? page.title[lang] : `${page.title[lang]} · Tintalú`;
-  // canonical y hreflang: absolutos con dominio (los buscadores los prefieren así), relativos sin él.
-  const url = (p: string): string => (opts.origin ?? '') + p;
-  const alternates = [
-    `  <link rel="canonical" href="${url(page.path[lang])}">`,
-    ...LANGS.map((l) => `  <link rel="alternate" hreflang="${l}" href="${url(page.path[l])}">`),
-    `  <link rel="alternate" hreflang="x-default" href="${url(page.path[LANGS[0]])}">`,
-  ].join('\n');
   const langNav = LANGS.map((l) => {
     const current = l === lang ? ' aria-current="page"' : '';
-    return `      <li><a href="${page.path[l]}" hreflang="${l}" lang="${l}"${current}>${escapeHtml(UI[l].langName)}</a></li>`;
+    return `      <li><a href="${p.langLinks[l]}" hreflang="${l}" lang="${l}"${current}>${escapeHtml(UI[l].langName)}</a></li>`;
   }).join('\n');
-  const footerNav = PAGES.map((p) => {
-    const current = p.id === page.id ? ' aria-current="page"' : '';
-    return `      <li><a href="${p.path[lang]}"${current}>${escapeHtml(p.title[lang])}</a></li>`;
+  const footerNav = PAGES.map((pg) => {
+    const current = pg.id === p.current ? ' aria-current="page"' : '';
+    return `      <li><a href="${pg.path[lang]}"${current}>${escapeHtml(pg.title[lang])}</a></li>`;
   }).join('\n');
-  const script = page.script ? `\n  <script src="${page.script}" defer></script>` : '';
-  const draft = page.draft
+  const draft = p.draft
     ? `\n  <div class="draft" role="note"><strong>${escapeHtml(ui.draft)}</strong> ${escapeHtml(ui.draftDetail)}</div>`
     : '';
   return `<!doctype html>
@@ -165,17 +173,17 @@ function renderPage(page: PageDef, lang: Lang, opts: SiteOptions): string {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${escapeHtml(title)}</title>
-  <meta name="description" content="${escapeHtml(page.description[lang])}">
+  <title>${escapeHtml(p.title)}</title>
+  <meta name="description" content="${escapeHtml(p.description)}">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16.png">
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/site.css">
-${alternates}${script}
+${p.head}
 </head>
-<body class="page-${page.id}">
+<body class="${p.bodyClass}">
   <a class="skip" href="#main">${escapeHtml(ui.skip)}</a>
   <header class="site-header">
     <a class="brand" href="${pagePath('home', lang)}">
@@ -191,7 +199,7 @@ ${langNav}
     </nav>
   </header>${draft}
   <main id="main" tabindex="-1">
-${renderContent(page, lang)}
+${p.main}
   </main>
   <footer class="site-footer">
     <nav aria-label="${escapeHtml(ui.footerNav)}">
@@ -205,6 +213,54 @@ ${footerNav}
 </body>
 </html>
 `;
+}
+
+function renderPage(page: PageDef, lang: Lang, opts: SiteOptions): string {
+  // canonical y hreflang: absolutos con dominio (los buscadores los prefieren así), relativos sin él.
+  const url = (p: string): string => (opts.origin ?? '') + p;
+  const alternates = [
+    `  <link rel="canonical" href="${url(page.path[lang])}">`,
+    ...LANGS.map((l) => `  <link rel="alternate" hreflang="${l}" href="${url(page.path[l])}">`),
+    `  <link rel="alternate" hreflang="x-default" href="${url(page.path[LANGS[0]])}">`,
+  ].join('\n');
+  const script = page.script ? `\n  <script src="${page.script}" defer></script>` : '';
+  return renderShell({
+    lang,
+    bodyClass: `page-${page.id}`,
+    title: page.id === 'home' ? page.title[lang] : `${page.title[lang]} · Tintalú`,
+    description: page.description[lang],
+    head: alternates + script,
+    langLinks: page.path,
+    current: page.id,
+    draft: page.draft,
+    main: renderContent(page, lang),
+  });
+}
+
+/**
+ * Página 404 de un idioma: sin canonical ni hreflang y con `noindex`; el selector de idioma lleva a las portadas. Todos
+ * los enlaces van desde la raíz, porque se sirve en cualquier ruta que no exista.
+ */
+export function renderNotFound(lang: Lang): string {
+  const t = UI[lang].notFound;
+  return renderShell({
+    lang,
+    bodyClass: 'page-notfound',
+    title: `${t.title} · Tintalú`,
+    description: t.description,
+    head: '  <meta name="robots" content="noindex">',
+    langLinks: homePaths(),
+    draft: false,
+    main: `<h1>${escapeHtml(t.title)}</h1>
+<p>${escapeHtml(t.body)}</p>
+<p><a href="${pagePath('home', lang)}">${escapeHtml(t.home)}</a></p>`,
+  });
+}
+
+function homePaths(): Record<Lang, string> {
+  const home = PAGES.find((p) => p.id === 'home');
+  if (!home) throw new Error('Falta la portada en PAGES');
+  return home.path;
 }
 
 function bundleScript(): string {
@@ -233,6 +289,12 @@ export function renderSite(opts: SiteOptions = {}): Map<string, string> {
       if (out.has(file)) throw new Error(`Ruta repetida: ${file}`);
       out.set(file, renderPage(page, lang, opts));
     }
+  }
+  // 404 por idioma: Cloudflare Pages sirve el más cercano a la ruta pedida (CloudFront no los usa).
+  for (const lang of LANGS) {
+    const file = NOT_FOUND_PATHS[lang].replace(/^\//, '');
+    if (out.has(file)) throw new Error(`Ruta repetida: ${file}`);
+    out.set(file, renderNotFound(lang));
   }
   out.set('assets/site.css', readSrc('static', 'site.css'));
   out.set('assets/delete-account.js', bundleScript());

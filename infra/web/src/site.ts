@@ -116,6 +116,20 @@ export interface DeleteFormText {
   };
 }
 
+/** Página de error 404 (no está en PAGES: no va en el pie ni tiene canonical). */
+export interface NotFoundText {
+  readonly title: string;
+  readonly description: string;
+  readonly body: string;
+  readonly home: string;
+}
+
+/**
+ * Archivos de la página 404, uno por idioma. Cloudflare Pages sirve, con código 404, el `404.html` más cercano subiendo
+ * desde la ruta pedida: /en/… y /pt-br/… tienen el suyo y el resto cae en el de la raíz (español).
+ */
+export const NOT_FOUND_PATHS: Record<Lang, string> = { 'es-419': '/404.html', en: '/en/404.html', 'pt-BR': '/pt-br/404.html' };
+
 export interface UiText {
   readonly langName: string;
   readonly skip: string;
@@ -125,6 +139,7 @@ export interface UiText {
   readonly draftDetail: string;
   readonly footerDeveloper: string;
   readonly independence: string;
+  readonly notFound: NotFoundText;
   readonly deleteForm: DeleteFormText;
 }
 
@@ -138,6 +153,12 @@ export const UI: Record<Lang, UiText> = {
     draftDetail: 'Faltan algunos datos, marcados entre dobles corchetes.',
     footerDeveloper: 'Tintalú es un juego de Parallext, LLC.',
     independence: 'Juego independiente inspirado en la cuenca amazónica; sin relación con Amazon.com, Inc.',
+    notFound: {
+      title: 'Página no encontrada',
+      description: 'Esta página de Tintalú no existe o cambió de dirección.',
+      body: 'Puede que el enlace esté mal escrito o que la página ya no exista.',
+      home: 'Ir a la portada',
+    },
     deleteForm: {
       legend: 'Eliminar con tu código de cuenta',
       label: 'Código de cuenta',
@@ -172,6 +193,12 @@ export const UI: Record<Lang, UiText> = {
     draftDetail: 'Some details are still missing; they are marked in double brackets.',
     footerDeveloper: 'Tintalú is a game by Parallext, LLC.',
     independence: 'Independent game inspired by the Amazon basin; not affiliated with Amazon.com, Inc.',
+    notFound: {
+      title: 'Page not found',
+      description: 'This Tintalú page does not exist or has moved.',
+      body: 'The link may be mistyped, or the page may no longer exist.',
+      home: 'Go to the home page',
+    },
     deleteForm: {
       legend: 'Delete with your account code',
       label: 'Account code',
@@ -206,6 +233,12 @@ export const UI: Record<Lang, UiText> = {
     draftDetail: 'Faltam alguns dados, marcados entre colchetes duplos.',
     footerDeveloper: 'O Tintalú é um jogo da Parallext, LLC.',
     independence: 'Jogo independente inspirado na bacia amazônica; sem relação com a Amazon.com, Inc.',
+    notFound: {
+      title: 'Página não encontrada',
+      description: 'Esta página do Tintalú não existe ou mudou de endereço.',
+      body: 'Talvez o link esteja digitado errado ou a página não exista mais.',
+      home: 'Ir para a página inicial',
+    },
     deleteForm: {
       legend: 'Excluir com o código da sua conta',
       label: 'Código da conta',
