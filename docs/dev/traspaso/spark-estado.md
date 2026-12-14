@@ -6,6 +6,22 @@ Orden de este archivo (encargo §9, punto 5): arriba el resumen; después, una e
 
 ---
 
+### 2026-12-14 · Tendencias semana 2026-51: HECHO
+- **108 referencias** en `semilla-2026-51.json`: 56 puestas al día y 52 nuevas; 213 en la biblioteca. Informe: `docs/marketing/tendencias/2026-51.md`. **Las semanas 49 y 50 no tienen informe** (la comparación es con la 48). Hay 8 guiones desmontados con el visor (`guiones-que-funcionan.md` §1, AI a AP), las reglas 17 a 20, las plantillas 13, 14 y 15, los formatos F14 y F15, los vídeos 15 a 18 y las herramientas H16 y H17 en `linea-de-produccion.md`.
+- **Cifras más altas:**
+  - Meta UE: **Block Blast, 3,12 M** a los 41 días y sigue activo (su gemelo, 1,93 M). **Take Off Bolts (tornillos), 1,86 M con 84 % de hombres y 1,82 M con 82 % de mujeres**, dos creatividades del mismo juego. Magic Sort, por primera vez sumando versiones: **2,37 M** el espejo en la calle del 21 de octubre y 2,32 M su relevo del 16 de noviembre.
+  - TikTok: Stacky Dash, 2,28 M «me gusta»; el gato de la cuenta de Block Blast, 2,25 M; ningún juego de agua en la lista de juegos.
+  - YouTube: la serie diaria de tetris físico, 5,2 M en 2 semanas y 896 k en 2 días.
+- **Ganchos que suben:**
+  - G7 (relax), de 2.052 a 2.785 de peso, y G11 (tablero que se llena), de 180 a 223, por Bus Crowd (696 k en 17 días con juego desde el fotograma 0).
+  - **La creatividad decide el público:** un tablero de un solo color llega a un 62-89 % de hombres (Bus Crowd) y el multicolor a un 69 % de mujeres; el nivel oscuro de Magic Sort se dobla a 1,03 M con 65 % de hombres.
+  - Magic Sort no apagó nada: alarga el ganador con tandas nuevas de la misma pieza (3 y 30 de noviembre, 3 de diciembre). Fluffy Drop ya le copia el espejo en la calle (460 k).
+- **No se pudo ver:**
+  - Instagram (pide iniciar sesión, tercera pasada).
+  - TikTok sin la sesión del dueño: Brasil y EE. UU. devuelven la misma lista; México no se hizo.
+  - El vídeo de Take Off Bolts de 1,86 M (ganchos por analogía) y los de 6 grupos de Magic Sort y de Royal Match (ganchos por el texto).
+  - Google Ads Transparency: solo Grand Games; ningún otro estudio.
+
 ### 2026-11-23 · Tendencias semana 2026-48: HECHO
 - **93 referencias** en `semilla-2026-48.json`: 62 puestas al día y 31 nuevas; 161 en la biblioteca. Informe: `docs/marketing/tendencias/2026-48.md`. Hay 8 guiones desmontados con el visor (`guiones-que-funcionan.md` §1, Z a AG, y el orgánico en AH), las plantillas 10, 11 y 12, los formatos F12 y F13 y las herramientas H14 y H15 en `linea-de-produccion.md`.
 - **Cifras más altas:**

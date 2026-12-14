@@ -65,6 +65,8 @@ Cada formato tiene su referencia medida, su eje y su material del banco de tomas
 | F11 | **Solución del nivel N** (serie numerada para la búsqueda de YouTube; semana 47) | «Magic Sort Level 359 Solution» 24 k; series numeradas de bloques hasta 14,5 M | reto | `director.py` con la secuencia de `resolver.py`, toques (H8) y H1; plantilla 9 | 20-40 s | Reto · solo YouTube, sin día fijo (1-2 por semana) |
 | F12 | **Tres niveles, medio minuto** (el ciclo completo que se repite; semana 48) | Merge and Dig 404 k y 278 k «me gusta» en TikTok (un bucle de 12 s, dos veces) | progreso | `s1-llegada-l30`, `l40` y `l50` enteros, con la marea H2 entre ellos y H1 en «quedan»; plantilla 10 | 28-30 s | Satisfying · lunes, alterna con F1 |
 | F13 | **El Reto del río de hoy** (serie diaria de plano fijo; semana 48) | Serie diaria de tetris físico en YouTube: 1,40 M en 2 días y 723 k en 14 horas | reto | la pantalla del Reto (`af_capture_screen daily`) y los tres primeros vertidos del día; plantilla 12 | 10-12 s | Comunidad · diario, cuando exista H15 |
+| F14 | **Arreglando un nivel atascado** (abre en el atasco y sale con una ayuda real; semana 51) | «Fixed All 3D Tetris Mistakes», 320 k en 5 días en YouTube | reto | `s4-atasco-marea-l39` y `s4-atasco-rescate-l39`; plantilla 14 | 15-20 s | Mecánicas · viernes, alterna con F5 |
+| F15 | **Río abajo, nivel N** (serie de plano fijo con el banco de tomas; semana 51) | Serie diaria de tetris físico: 5,2 M en 2 semanas y 896 k en 2 días | progreso | los 12-15 primeros segundos de `s1-llegada-l30` … `l300` (nueve niveles); plantilla 15 | 12-15 s | Viaje · diario durante 9 días; cubre el hueco de F13 hasta H15 |
 
 **Antegancho de revelado (semana 46), variante de F2:**
 - Royal Match (1,25 M) y Block Blast P07 (790 k) abren con 2-4 s de algo que se revela o se limpia.
@@ -76,6 +78,12 @@ Cada formato tiene su referencia medida, su eje y su material del banco de tomas
 **El tablero apagado que se despeja (semana 48), variante de F2 para el público de hombres:** Candy Crush en gris llega a un 65 % de hombres (622 k en la UE) y Block Blast en gris a 764 k «me gusta». Nosotros: el Barro (`s2-mec-barro-l123`) desde el fotograma 0, sin antegancho, hasta que vuelve el color.
 
 **La rotación (semana 48):** Magic Sort apagó a los 40 días su anuncio de 4,69 M y lo relanzó con el mismo antegancho sobre otro nivel. Cada formato nuestro que funcione se refresca cada 5 o 6 semanas con otra toma (para F9 y F10, H14).
+
+**Varios niveles con un rótulo fijo (semana 51), versión larga de F12:** Take Off Bolts llega a 1,82 M (82 % mujeres) con cuatro objetos de 12-15 s bajo un rótulo de beneficio que no cambia. Nosotros: los niveles 30, 40, 50 y 60 enteros con «Un nivel antes de dormir» arriba (plantilla 13), 50-55 s, para YouTube, Instagram y Facebook; en TikTok sigue F12.
+
+**El contador que sube (semana 51), variante de F4:** Block Blast Lite cuenta hacia arriba con cada pieza (257 k, 74 % hombres). Nosotros: cuias selladas «1 de N» sobre el reto del nivel 60, sin cifra de «IQ». Necesita H16.
+
+**Alargar antes de rotar (semana 51):** Magic Sort mantiene 54 días su espejo del 21 de octubre (2,37 M) metiendo tandas nuevas de la misma pieza. La pieza nuestra que funcione se vuelve a publicar antes de cambiarle la toma; la rotación de 5 o 6 semanas es el mínimo.
 
 **Público:** el agua llega a mujeres de 35-64; el flujo y los rescates, a hombres de 25-44.
 - Para el público de mujeres: F1, F2 y F3.
@@ -103,6 +111,10 @@ Orden pensado para salir con lo que ya existe y sumar formatos según lleguen la
 | 12 | **«Tres niveles, medio minuto»**: los niveles 30, 40 y 50 enteros, uno tras otro, con la marea y «Quedan»; 28-30 s (semana 48) | F12 | por montar (las tres tomas existen en los tres idiomas) | `montar_himno.py` con tres planos, `contador` en «quedan» y `entrada` de marea |
 | 13 | **«El barro se va»**: el nivel 123 del Barro desde el fotograma 0 hasta que queda limpio; sin antegancho ni rótulo; 20-25 s (semana 48) | F2 (tablero apagado) | por montar (`s2-mec-barro-l123` existe) | `montar_himno.py` |
 | 14 | **«El nivel 39, en tres partes»**: el atasco, el rescate y la solución, en tres días seguidos; 12-25 s cada uno (semana 48) | F5 + F11 | partes 1 y 2 por montar (`s4-atasco-marea-l39` y `s4-atasco-rescate-l39` existen); la parte 3, por grabar con `director.py` | `montar_himno.py`; `resolver.py` |
+| 15 | **«Respira y ordena»**: los niveles 30, 40, 50 y 60 enteros, con la marea entre ellos y el rótulo fijo «Un nivel antes de dormir»; 50-55 s (semana 51) | F12 largo | por montar (las cuatro tomas existen en los tres idiomas) | `montar_himno.py` con cuatro planos y `entrada` de marea; sin contador |
+| 16 | **«Arreglando un nivel atascado»**: el nivel 39 desde el atasco, la Marea y los vertidos que lo cierran; 15-20 s (semana 51) | F14 | por montar (`s4-atasco-marea-l39` existe en los tres idiomas); comparte toma con la parte 1 del vídeo 14: se hace uno u otro primero | `montar_himno.py`; toques H8 |
+| 17 | **«Río abajo, nivel 30»** y los ocho siguientes (40, 50, 60, 70, 80, 100, 130 y 300): mismo encuadre y mismo título, 12-15 s cada uno, uno al día (semana 51) | F15 | por montar (tomas `s1-llegada-*` en los tres idiomas) | `momentos.py` para cortar en el primer sellado; un brief por nivel, generado en lote |
+| 18 | **«Cinco de cinco»**: el reto del nivel 60 con el contador de cuias selladas que sube; 22-25 s (semana 51) | F4 (contador que sube) | espera H16 | `montar_himno.py` con `contador` en modo `selladas` |
 
 pt-BR y en, cuando apruebes los de español (decisión del 2026-11-04). Cada vídeo, una vez montado, pasa por tu visto bueno antes de ir a la cola. Nada se publica sin él.
 
@@ -144,7 +156,13 @@ pt-BR y en, cuando apruebes los de español (decisión del 2026-11-04). Cada ví
 | **H13. Toma del nivel grande en un mundo de paleta oscura** (F9 para el público de hombres, semana 47) | no | sí | Grabar un nivel grande de un mundo oscuro (noche o aguas turbias) con `tomar.py`; si no hay nivel grande en ese mundo, se queda en F9 normal | pequeño |
 | **H14. Segundo nivel grande** para refrescar F9 y F10 (semana 48) | solo `l303` | sí | Grabar otro nivel de 3 filas (por ejemplo, el mayor del último mundo) con `tomar.py`, en los tres idiomas; se alterna con `l303` cada 5 o 6 semanas | pequeño |
 | **H15. Toma diaria del Reto del río** (F13, semana 48) | `s3-reto` y `s4-reto`, grabadas a mano | sí | Tarea diaria que lance `tomar.py` con `af_capture_screen daily` y los tres primeros vertidos de la solución de `resolver.py`, y deje la pieza en la cola (`cola.py`) para tu visto bueno. Depende de H10 para saber si la serie rinde | medio |
+| **H16. Contador que sube** (cuias selladas «N de T»; semana 51) | `contador` solo tiene los modos `vertidos` y `quedan` | sí | Modo `selladas` en `efectos.py` (y su entrada en `montar_himno.py` y `montar_hf.py`): cuenta los sellados de la toma y escribe «N de T» con el T del nivel | pequeño |
+| **H17. Lote de la serie numerada** (F15, semana 51) | un brief a mano por pieza | sí | Un guion que genere los nueve briefs de «Río abajo, nivel N» desde `indice.md` del banco, con el corte de `momentos.py` en el primer sellado | pequeño |
 
+**Revisión del 2026-12-14:**
+- **Sin cambios en la fábrica** desde el 2026-11-09 (`C:\AI\marketing\fill-game-marketing\fabrica`): siguen hechas H1, H2, H4, H5 y H8.
+- **H3 (pantalla partida):** sigue sin hacer. **H11 y H14:** el banco solo tiene `s2-grande-l303` en es.
+- **Nuevas:** H16 (contador que sube) y H17 (lote de la serie numerada). Los vídeos 15, 16 y 17 no esperan ninguna herramienta.
 **Revisión del 2026-11-23:**
 - **Hechas** (están en `C:\AI\marketing\fill-game-marketing\fabrica`): H1, H2, H5 y H8 (`efectos.py`), H4 (`montar_hf.py`) y la detección de atascos (`atasco.py`, con las tomas `s4-atasco-marea-l39` y `s4-atasco-rescate-l39` ya grabadas).
 - **H3 (pantalla partida):** sigue sin hacer; no hay modo `partida` en `montar.py` ni en `montar_himno.py`.

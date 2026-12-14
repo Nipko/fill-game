@@ -363,6 +363,80 @@ Vistos además, sin tabla: Stacky Dash T23 (717 k: una pista rosa en laberinto, 
 - **El bucle de 12 s que se repite** (AF) y **la transformación de color con el objetivo a la vista** (AG) son los dos ejes de TikTok que no teníamos.
 - **En orgánico, la serie diaria de plano fijo y los tres vídeos de un nivel difícil** (AH).
 
+### Semana 2026-51 (2026-12-14): los que más alcanzan, vistos fotograma a fotograma
+
+Se vieron sin sonido con el visor de fotogramas (0,1, 0,7, 1,5, 2,5, 4, 7, 12, 20, 30, 40, 50 s y el final): los tiempos de corte son aproximados, entre dos fotogramas vistos. No hubo pasada en las semanas 49 y 50. Notas completas en `C:\AI\marketing\tendencias\notas-2026-51.md`.
+
+#### AI. Take Off Bolts (tornillos, S09): 1,82 M en la UE, 82 % mujeres, 60 s
+| Tramo | Plano | Texto | Transición |
+|---|---|---|---|
+| 0-12 s | Dibujo de una mujer de espaldas con la melena sujeta por tornillos y un ramo de rosas; una mano con destornillador los quita uno a uno y el pelo va cayendo | rótulo fijo arriba: «Let down your hair, get a good sleep.» | — |
+| ~15-30 s | Una garza de chapa atornillada, misma mano | ninguno | corte seco |
+| ~35-50 s | Una camisa de chapa | ninguno | corte seco |
+| 50-60 s | Una mano con tornillos; acaba a medias | ninguno | corte seco; sin logo ni cierre |
+
+- Primer premio a 1 s (el primer tornillo fuera). No hay medidor: el progreso es el objeto que se suelta.
+- Son **cuatro objetos de 12-15 s**, cada uno un ciclo completo, y un **rótulo de beneficio** (dormir bien), no de reto.
+- No es la pantalla de un juego (✗). Su gemelo S10 tiene **1,86 M con un 84 % de hombres**: mismo anunciante, mismo texto, otra creatividad (no se pudo ver).
+
+#### AJ. Bus Crowd (atascos, J05): 696 k en 17 días, 69 % mujeres, 60 s
+| Tramo | Plano | Texto | Transición |
+|---|---|---|---|
+| 0 s | El juego ya en marcha: arriba, una cinta gris en forma de corazón; abajo, una parrilla de buses de colores | ninguno | — |
+| 0,7-50 s | Una mano-cursor toca un bus; sus piezas suben a la cinta, que pasa de gris a color tramo a tramo; la parrilla se vacía | ninguno | toma continua |
+| 58-60 s | Logo «BUS CROWD», botón «Play Now» e insignias de las tiendas | — | corte seco |
+
+- Primer premio antes de 1 s. **El medidor es la cinta que se llena** (y la parrilla que se vacía): dos barras de progreso a la vez.
+- **Las versiones de un solo color cambian el público:** todo en amarillo, 609 k con un 62 % de hombres (J06) y 371 k con un 89 % de hombres (J08).
+
+#### AK. Magic Sort, tres semanas después: no apaga, mete tandas (M22, M24 y M21)
+- **Espejo en la calle del 21 de octubre (M22):** 1,53 M la primera versión y **2,37 M sumando las cuatro** (nuevas el 3 de noviembre, el 30 de noviembre y el 3 de diciembre). 0-5 s, la calle con la estantería y «Only 1% can solve this puzzle.»; corte seco a un nivel de fondo morado con el medidor rosa en el centro; sin cierre.
+- **Su relevo del 16 de noviembre (M24, M30 y M31):** **2,32 M** en 28 días con el mismo antegancho y otra toma.
+- **El nivel oscuro sin antegancho (M21):** 910 k la primera versión y **1,03 M** sumando; **65 % hombres**. Juego desde el fotograma 0, medidor naranja en la columna central, cierre con logo y «Play Now».
+- Los 12 grupos reciben una versión nueva casi a la vez (3 de noviembre, 30 de noviembre y 3 de diciembre): **es la misma pieza vuelta a entrar en la subasta**, no un guion nuevo.
+
+#### AL. Fluffy Drop (bloques, P16): 460 k, 89 % mujeres, 54 s
+| Tramo | Plano | Texto | Transición |
+|---|---|---|---|
+| 0-5 s | Una multitud en la calle mira un tablero del juego pintado en el suelo; un hombre lo señala con un palo | el logo, abajo | — |
+| ~6-50 s | El tablero real: bloques de colores con bichos peludos que se deslizan; se va vaciando | ninguno | corte seco |
+| 52-54 s | Logo, «Play now» e insignias | — | corte seco |
+
+Es **el espejo en la calle de Magic Sort copiado por otro estudio**, con la misma duración del antegancho (5 s) y el mismo público. ✗ por las personas; nuestro espejo sigue siendo la cuia del propio juego (plantilla 8).
+
+#### AM. Block Blast Lite: el contador que sube (P18, 257 k, 74 % hombres, 29 s) y la arena (P15, 524 k, 58 s)
+| Tramo (P18) | Plano | Texto |
+|---|---|---|
+| 0-20 s | Un hueco en forma de cruz en un tablero de madera; cada pieza encajada lo va cerrando | rótulo fijo «Check your IQ» y un contador **«IQ=30» … «IQ=57»** que sube con cada pieza |
+| 20-29 s | Logo y botón «PLAY» | — |
+
+- Un tercio del anuncio es cierre (10 s): lo normal son 2 s.
+- P15 abre con 1 s de una escena con personas en una barbería y 1,5 s de un móvil en la mano, y pasa a una pantalla de madera donde cae y se amontona «arena» de bloques hasta vaciarse a los 50 s. ✗ por las personas.
+- La cifra de «IQ» no se copia. **El contador que sube** sí, si cuenta algo que existe (cuias selladas).
+
+#### AN. Block Blast (P13 y P07): 1,93 M y 3,12 M, 54 s
+- Es el antegancho de la rasqueta que ya se vio en la semana 46: 0-4 s de una rasqueta que limpia pintura (mano real), corte seco al tablero con «Combo 30» y «Combo 33», bloques de un solo color que se despejan y un cierre con maquetas de móvil y botón.
+- P07 lleva **41 días activo y sigue subiendo** (790 k → 1,56 M → 2,09 M → 3,12 M). Su tope todavía no se ve.
+
+#### AO. TikTok: la cara encima del juego y la creadora de 7 s
+- **Flashback (T35), 275 k «me gusta», 25 s:** un streamer con cascos en un recuadro arriba y, abajo, un acertijo dibujado; elige, sale el visto verde a los 13 s, segundo acertijo a los 20 s y cierre con logo y «PLAY NOW».
+- **Capy Merge (T08), 107 k, 30 s:** la cara del jugador arriba, el juego abajo y **una palabra distinta en pantalla en cada tramo**.
+- **Creadora real (T34), 480 k, 7 s, CTR 0,73 (el más alto de la lista) y presupuesto bajo:** 2 s riéndose a cámara y 5 s jugando en un portátil, con un rótulo largo de primera persona.
+- **El gato de la cuenta de Block Blast (T12), 2,25 M, 15 s:** un gato en un coche de juguete al atardecer con un rótulo de meme; el juego sale dos veces, menos de 1 s, como un móvil apoyado en la escena.
+- Las cuatro dependen de una persona o un animal reales: no se hacen con IA (§0). La palabra por tramo ya la tenemos (H5).
+
+#### AP. Orgánico de la semana (YouTube)
+- **La serie diaria de tetris físico crece:** «Glorious 3D Tetris Magic Trick», **5,2 M en 2 semanas**; «Extraordinary…», 1,5 M en 3 semanas; «Supreme…», 896 k en 2 días; otro «Glorious…», 185 k en 15 horas. Repite adjetivo: el título da igual.
+- **«Fixed All 3D Tetris Mistakes»** (otro canal), 320 k en 5 días: el vídeo empieza con el tablero mal puesto y lo arregla.
+- «So Satisfying Bead Sort — All in Order», 1,4 M en 3 meses; un puzle de madera que se desmonta, 33 M en 4 meses. Todo físico (✗).
+- El agua de juego sigue en 136-765 vistas por vídeo reciente.
+
+**Lo nuevo de la semana 51:**
+- **Un mismo juego con dos creatividades llega a dos públicos opuestos** (AI y AJ): Take Off Bolts, 84 % hombres y 82 % mujeres; Bus Crowd, 69 % mujeres en multicolor y hasta 89 % hombres en un solo color.
+- **Varios ciclos pequeños en 60 s con un rótulo fijo de beneficio** (AI).
+- **El ganador se alarga con tandas nuevas de la misma pieza** (AK): Magic Sort lleva 54 días con el espejo del 21 de octubre.
+- **El contador que sube** (AM) y **«arreglo lo que está mal»** (AP).
+
 ## 2. Lo que se repite en los que más alcanzan
 
 1. **El primer premio visible llega antes de 1-4 s**: un vertido, una explosión o un combo. Ninguno empieza con un logotipo ni con una pantalla de título.
@@ -386,6 +460,10 @@ Vistos además, sin tabla: Stacky Dash T23 (717 k: una pista rosa en laberinto, 
 14. **El guion que gana se relanza con otra toma** (semana 48): Magic Sort apagó a los 40 días su anuncio de 4,69 M y ya tenía en marcha dos tandas con el mismo antegancho sobre otro nivel. Para nosotros: cada formato que funcione se refresca cada 5 o 6 semanas con otra toma, sin tocar la estructura.
 15. **Un tablero apagado que se despeja llega al público de hombres** (semana 48): Candy Crush en gris, 65 % hombres (622 k); Block Blast en gris, 764 k «me gusta»; Magic Sort oscuro, 69 % hombres (535 k).
 16. **En TikTok el ciclo completo cabe en 12 s y se repite** (semana 48): Merge and Dig y Woodturning enseñan «preparo, suelto, cobro» dos veces en 24-30 s.
+17. **La creatividad decide el público más que el juego** (semana 51): Take Off Bolts llega a un 84 % de hombres con un anuncio y a un 82 % de mujeres con otro, los dos con 1,8 M; Bus Crowd pasa del 69 % de mujeres en multicolor al 62-89 % de hombres con el tablero de un solo color. Con los tableros grises y oscuros de la semana 48 ya son cinco casos: **poca variedad de color, público de hombres**.
+18. **Varios ciclos pequeños llenan los 60 s** (semana 51): Take Off Bolts encadena cuatro objetos de 12-15 s bajo un rótulo fijo de beneficio. Es el bucle de la regla 16 llevado a la duración que más alcanza en Meta.
+19. **Antes de cambiar la toma, el ganador se alarga con otra tanda de la misma pieza** (semana 51): los 12 grupos de Magic Sort reciben versiones nuevas el 3 de noviembre, el 30 de noviembre y el 3 de diciembre, y el espejo del 21 de octubre lleva 54 días activo (2,37 M sumando versiones). La rotación de 5 o 6 semanas de la regla 14 es un mínimo, no un tope. En orgánico equivale a volver a publicar la pieza que funcionó, no a retirarla.
+20. **Un número que sube en pantalla** (semana 51): el contador de Block Blast Lite crece con cada pieza (257 k, 74 % hombres). Sirve igual que el medidor de la regla 3 y pide menos pantalla.
 
 ## 3. Plantillas de guion para Tintalú (orgánico, con tomas reales)
 
@@ -508,6 +586,41 @@ El espejo de Magic Sort es un objeto físico con personas; el nuestro es el prop
 
 **Variante de la plantilla 7 para el público de hombres (de AD y AE, semana 48):** el tablero del Barro (`s2-mec-barro-l123`) desde el fotograma 0, sin antegancho ni rótulo, hasta que queda limpio y con color; contador en «Quedan». 20-25 s.
 
+### Plantilla 13. «Respira y ordena» (de AI, semana 51), 50-55 s
+| Tramo | Plano | Texto |
+|---|---|---|
+| 0-13 s | Nivel 30 entero, del tablero quieto (medio segundo) al sellado (`s1-llegada-l30`, recortado con `momentos.py`) | rótulo fijo arriba, toda la pieza: «Un nivel antes de dormir» |
+| 13-26 s | Nivel 40 (`s1-llegada-l40`), entrada con la marea H2 | el mismo rótulo |
+| 26-39 s | Nivel 50 (`s1-llegada-l50`) | el mismo rótulo |
+| 39-52 s | Nivel 60 (`s1-llegada-l60`), hasta la victoria | el mismo rótulo |
+| 52-55 s | Tarjeta final | — |
+
+- Un beneficio (calma), no un reto; sin contador, para no competir con el rótulo.
+- Es la plantilla 10 alargada a la duración que más alcanza en Meta y en YouTube; en TikTok va la 10.
+
+### Plantilla 14. «Arreglando un nivel atascado» (de AP, semana 51), 15-20 s
+| Tramo | Plano | Texto |
+|---|---|---|
+| 0-1 s | El tablero del nivel 39 ya atascado, quieto (`s4-atasco-marea-l39`) | «Atascado» |
+| 1-6 s | La Marea desatasca | solo los del juego |
+| 6-17 s | Los vertidos que lo cierran, con toques H8 | contador «Quedan» |
+| 17-19 s | Victoria y tarjeta final | — |
+
+- Lo que se ve es una ayuda real del juego, que solo se ofrece cuando sirve (añadido de D-014 del 2026-11-17).
+- Variante con el rescate (`s4-atasco-rescate-l39`). No se dice que el nivel «no tiene solución»: la tiene.
+
+### Plantilla 15. «Río abajo, nivel N» (de AP, serie de plano fijo, semana 51), 12-15 s
+| Tramo | Plano | Texto |
+|---|---|---|
+| 0-0,5 s | El tablero del nivel N, quieto | «Nivel N» |
+| 0,5-13 s | Los primeros vertidos hasta el primer sellado (`momentos.py`) | solo los del juego |
+| 13-15 s | Parado tras el sellado | — |
+
+- Mismo encuadre y mismo título cada día; solo cambia el número: 30, 40, 50, 60, 70, 80, 100, 130 y 300 (`s1-llegada-*`, nueve días con el banco de hoy).
+- No depende de la toma diaria del Reto (H15); cuando exista, la plantilla 12 la releva.
+
+**Variante de la plantilla 2 con contador que sube (de AM, semana 51):** el reto del nivel 60 (`s2-reto-l60`) con «1 de N» … «N de N» cuias selladas en lugar de «Quedan». Necesita el modo `selladas` del contador (H16).
+
 ## 4. Lo que no copiamos (§0)
 
 - Las personas reales o generadas con tablero físico (Magic Sort «Only 1 %», Nut Sort).
@@ -531,6 +644,12 @@ El espejo de Magic Sort es un objeto físico con personas; el nuestro es el prop
   - el medidor «% ACCURATE» de Coloring Match: en Tintalú no hay medidor de acierto del color, así que no se dibuja;
   - el tetris físico con manos (YouTube);
   - enseñar entera la solución del Reto del río del día.
+- Semana 51:
+  - los dibujos de objetos atornillados de Take Off Bolts (1,82 M): no son la pantalla de ningún juego;
+  - la multitud en la calle de Fluffy Drop y la escena de barbería de Block Blast Lite: personas;
+  - el contador de «IQ» de Block Blast Lite: cifra sin fuente (el contador que sube sí, contando cuias);
+  - la cara del jugador en un recuadro (Flashback, Capy Merge) y la creadora a cámara: solo con una persona real, nunca generada;
+  - «NO ADS. NO WIFI.» de Royal Match: en Tintalú hay anuncios.
 
 ## 5. Fuentes y límites de esta pasada
 
@@ -561,3 +680,8 @@ El espejo de Magic Sort es un objeto físico con personas; el nuestro es el prop
   - TikTok sin sesión: la lista trae ya el vídeo de los 20 anuncios, y la búsqueda por palabra respondió (con el filtro de Games y Brasil). EE. UU. no cargó la lista ordenada.
   - Instagram sigue pidiendo iniciar sesión.
   - Google: solo se abrió la página de Grand Games (unos 2.000 anuncios en España).
+- **Cambios de la semana 51:**
+  - Meta: al cambiar la búsqueda en el cuadro de la propia página (sin recargar) las funciones pegadas siguen vivas, pero el filtro pasa a `media_type=all` y entran anuncios de imagen; para `candy crush` y `royal match` conviene recargar con el filtro de vídeo.
+  - Meta, grupos: en la página del anunciante (`view_all_page_id=…`), «See summary details» abre un diálogo «Summary Data» con todas las versiones; el «See ad details» de cada una cambia ese mismo diálogo al detalle con «Transparency by location». Así se leyó el alcance de las 32 versiones de Magic Sort.
+  - TikTok sin sesión: la lista de Games cargó 116 anuncios al bajar, con vídeo; Brasil y EE. UU. devuelven la misma lista. `water sort` y `screw`, cero.
+  - Instagram sigue pidiendo iniciar sesión. Google: solo Grand Games (dos vídeos del 9 de noviembre, 5 variaciones cada uno).
