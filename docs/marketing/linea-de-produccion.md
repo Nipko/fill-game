@@ -67,6 +67,7 @@ Cada formato tiene su referencia medida, su eje y su material del banco de tomas
 | F13 | **El Reto del río de hoy** (serie diaria de plano fijo; semana 48) | Serie diaria de tetris físico en YouTube: 1,40 M en 2 días y 723 k en 14 horas | reto | la pantalla del Reto (`af_capture_screen daily`) y los tres primeros vertidos del día; plantilla 12 | 10-12 s | Comunidad · diario, cuando exista H15 |
 | F14 | **Arreglando un nivel atascado** (abre en el atasco y sale con una ayuda real; semana 51) | «Fixed All 3D Tetris Mistakes», 320 k en 5 días en YouTube | reto | `s4-atasco-marea-l39` y `s4-atasco-rescate-l39`; plantilla 14 | 15-20 s | Mecánicas · viernes, alterna con F5 |
 | F15 | **Río abajo, nivel N** (serie de plano fijo con el banco de tomas; semana 51) | Serie diaria de tetris físico: 5,2 M en 2 semanas y 896 k en 2 días | progreso | los 12-15 primeros segundos de `s1-llegada-l30` … `l300` (nueve niveles); plantilla 15 | 12-15 s | Viaje · diario durante 9 días; cubre el hueco de F13 hasta H15 |
+| F16 | **La fruta que suelta la liana** (la regla del nivel en un rótulo fijo; semana 52) | Arrow Jam «purple frees all!» 2,18 M e «I can't free green!» 2,11 M en la UE (54-58 % hombres) | reto | `s2-mec-liana-l83` sin la intro, con toques H8; la fruta y su color, leídos de la toma; plantilla 16 | 20-30 s; final abierto, 12-15 s | Mecánicas · miércoles, alterna con F3 |
 
 **Antegancho de revelado (semana 46), variante de F2:**
 - Royal Match (1,25 M) y Block Blast P07 (790 k) abren con 2-4 s de algo que se revela o se limpia.
@@ -84,6 +85,10 @@ Cada formato tiene su referencia medida, su eje y su material del banco de tomas
 **El contador que sube (semana 51), variante de F4:** Block Blast Lite cuenta hacia arriba con cada pieza (257 k, 74 % hombres). Nosotros: cuias selladas «1 de N» sobre el reto del nivel 60, sin cifra de «IQ». Necesita H16.
 
 **Alargar antes de rotar (semana 51):** Magic Sort mantiene 54 días su espejo del 21 de octubre (2,37 M) metiendo tandas nuevas de la misma pieza. La pieza nuestra que funcione se vuelve a publicar antes de cambiarle la toma; la rotación de 5 o 6 semanas es el mínimo.
+
+**La regla en un rótulo y el final abierto (semana 52), F16:** Arrow Jam suma 4,30 M con dos piezas de 60 s que solo dicen la regla («purple frees all!», «I can't free green!») sobre un tablero de dos colores; la que acaba sin liberar la pieza alcanza lo mismo que la que la libera. Nosotros: la Liana con fruta del nivel 83 (se suelta al sellar una cuia de su fruta), con el rótulo de la regla real. La versión de final abierto lleva la solución en la parte 2 (F11).
+
+**Cierres nuevos (semana 52), para todos los formatos:** la barra de búsqueda con el nombre del juego (Bus Crowd, 1,51 M; Block Blast Lite) y «¿Cuál juegas mañana?» con dos miniaturas de niveles (Royal Match, 1,02 M en 5 días). En orgánico no hay botón: se prueban contra la tarjeta final de siempre, una pieza cada vez (plantillas 17 y 18; H18 y H19).
 
 **Público:** el agua llega a mujeres de 35-64; el flujo y los rescates, a hombres de 25-44.
 - Para el público de mujeres: F1, F2 y F3.
@@ -115,6 +120,9 @@ Orden pensado para salir con lo que ya existe y sumar formatos según lleguen la
 | 16 | **«Arreglando un nivel atascado»**: el nivel 39 desde el atasco, la Marea y los vertidos que lo cierran; 15-20 s (semana 51) | F14 | por montar (`s4-atasco-marea-l39` existe en los tres idiomas); comparte toma con la parte 1 del vídeo 14: se hace uno u otro primero | `montar_himno.py`; toques H8 |
 | 17 | **«Río abajo, nivel 30»** y los ocho siguientes (40, 50, 60, 70, 80, 100, 130 y 300): mismo encuadre y mismo título, 12-15 s cada uno, uno al día (semana 51) | F15 | por montar (tomas `s1-llegada-*` en los tres idiomas) | `momentos.py` para cortar en el primer sellado; un brief por nivel, generado en lote |
 | 18 | **«Cinco de cinco»**: el reto del nivel 60 con el contador de cuias selladas que sube; 22-25 s (semana 51) | F4 (contador que sube) | espera H16 | `montar_himno.py` con `contador` en modo `selladas` |
+| 19 | **«Sella el [fruta] y se suelta»**: el nivel 83 de la Liana con la regla en un rótulo fijo, hasta que la Liana se suelta y la victoria; 20-30 s (semana 52) | F16 | por montar (`s2-mec-liana-l83` existe en los tres idiomas); antes, leer en la toma qué fruta suelta la Liana | `montar_himno.py` con un rótulo fijo y toques H8 |
+| 20 | **«Falta el [fruta]»**: la misma toma cortada justo antes de sellar la cuia que suelta la Liana; 12-15 s, con la parte 2 en el vídeo 19 (semana 52) | F16 (final abierto) | por montar; se publica uno o dos días antes que el 19 | `momentos.py` para el corte; `montar_himno.py` |
+| 21 | **Prueba de cierre**: el vídeo 12 o el 15 publicado dos veces, una con la tarjeta final de siempre y otra con la barra de búsqueda «Tintalú» o con «¿Cuál juegas mañana?» (semana 52) | plantillas 17 y 18 | espera H18 y H19 | `plantillas.py`; se compara con H10 |
 
 pt-BR y en, cuando apruebes los de español (decisión del 2026-11-04). Cada vídeo, una vez montado, pasa por tu visto bueno antes de ir a la cola. Nada se publica sin él.
 
@@ -158,6 +166,13 @@ pt-BR y en, cuando apruebes los de español (decisión del 2026-11-04). Cada ví
 | **H15. Toma diaria del Reto del río** (F13, semana 48) | `s3-reto` y `s4-reto`, grabadas a mano | sí | Tarea diaria que lance `tomar.py` con `af_capture_screen daily` y los tres primeros vertidos de la solución de `resolver.py`, y deje la pieza en la cola (`cola.py`) para tu visto bueno. Depende de H10 para saber si la serie rinde | medio |
 | **H16. Contador que sube** (cuias selladas «N de T»; semana 51) | `contador` solo tiene los modos `vertidos` y `quedan` | sí | Modo `selladas` en `efectos.py` (y su entrada en `montar_himno.py` y `montar_hf.py`): cuenta los sellados de la toma y escribe «N de T» con el T del nivel | pequeño |
 | **H17. Lote de la serie numerada** (F15, semana 51) | un brief a mano por pieza | sí | Un guion que genere los nueve briefs de «Río abajo, nivel N» desde `indice.md` del banco, con el corte de `momentos.py` en el primer sellado | pequeño |
+| **H18. Tarjeta final con barra de búsqueda** (plantilla 17, semana 52) | la tarjeta final de siempre (`plantillas.py`) | sí | Una variante de la tarjeta en `plantillas.py`: una barra redondeada con lupa donde «Tintalú» se escribe letra a letra en 1,5 s, encima del icono; `"cierre": "busqueda"` en el brief | pequeño |
+| **H19. Cierre con dos miniaturas** (plantilla 18, semana 52) | no | sí | Sacar con ffmpeg un fotograma de dos tomas del banco (por ejemplo, `s2-mec-lluvia-l143` y `s2-mec-brote-l163`), ponerlos uno al lado del otro con «¿Cuál juegas mañana?» en `plantillas.py`; `"cierre": "elige"` en el brief | pequeño |
+
+**Revisión del 2026-12-21:**
+- **Sin cambios en la fábrica** desde el 2026-11-09 (`C:\AI\marketing\fill-game-marketing\fabrica`, mismas fechas de archivo): siguen hechas H1, H2, H4, H5 y H8. `contador` sigue con los modos `vertidos` y `quedan` (H16 por hacer).
+- **H3, H11, H14, H16 y H17:** siguen sin hacer.
+- **Nuevas:** H18 (tarjeta con barra de búsqueda) y H19 (cierre con dos miniaturas). Los vídeos 19 y 20 (F16) no esperan ninguna herramienta.
 
 **Revisión del 2026-12-14:**
 - **Sin cambios en la fábrica** desde el 2026-11-09 (`C:\AI\marketing\fill-game-marketing\fabrica`): siguen hechas H1, H2, H4, H5 y H8.

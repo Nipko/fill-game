@@ -437,6 +437,83 @@ Es **el espejo en la calle de Magic Sort copiado por otro estudio**, con la mism
 - **El ganador se alarga con tandas nuevas de la misma pieza** (AK): Magic Sort lleva 54 días con el espejo del 21 de octubre.
 - **El contador que sube** (AM) y **«arreglo lo que está mal»** (AP).
 
+### Semana 2026-52 (2026-12-21): los que más alcanzan, vistos fotograma a fotograma
+
+Se vieron sin sonido con el visor de fotogramas (0,1, 0,7, 1,5, 2,5, 4, 7, 12, 20, 30, 45, 55 s y el final): los tiempos de corte son aproximados. Esta semana el alcance de los grupos se leyó **versión a versión** desde el panel «See summary details», y las cifras son la suma de las versiones. Notas completas en `C:\AI\marketing\tendencias\notas-2026-52.md`.
+
+#### AQ. Arrow Jam (flechas, J13 y J14): 2,18 M y 2,11 M en la UE, 54-58 % hombres, 60 s
+| Tramo | Plano (J13, blanco) | Plano (J14, negro) | Texto | Transición |
+|---|---|---|---|---|
+| 0-12 s | Fondo blanco; laberinto de flechas negras finas y una diagonal de flechas moradas de esquina a esquina; una mano toca una flecha y sale | Fondo negro; las mismas flechas en morado y la diagonal en verde | rótulo fijo arriba, toda la pieza: «**purple** frees all!» / «I can't free **green**!» (el color, escrito en su color) | — |
+| 12-45 s | El laberinto se vacía por abajo, flecha a flecha | Apenas se vacía hasta los 30 s; a los 45 s, media pantalla vacía | el mismo rótulo | toma continua |
+| 55-60 s | La diagonal morada sale y lo suelta todo | La verde **sigue sin salir** al acabar | el mismo rótulo | sin logo ni cierre |
+
+- **Juntos suman 4,30 M:** es el puzle con más alcance de la semana después de Block Blast, en un género que no seguíamos.
+- **El gancho es la regla dicha en una línea** y nombrando un color: el espectador busca ese color en el tablero desde el fotograma 0.
+- El primer «premio» es pequeño (una flecha que sale, 1 s) y el grande llega al final (J13) o **no llega** (J14). La versión negra deja la pregunta abierta y llega a más hombres.
+- **Tablero de dos colores** (negro y morado, o blanco y negro con un acento): séptimo caso de «poca variedad de color, público de hombres» (regla 17).
+
+#### AR. Bus jam solver (atascos, J12 y J11): 1,51 M en 38 días y 477 k, 60 s
+| Tramo | Plano | Texto | Transición |
+|---|---|---|---|
+| 0 s | J12: arriba, una cinta gris en forma de corazón; abajo, la parrilla de buses | ninguno | — |
+| 0,7-55 s | La mano toca buses; la cinta se colorea tramo a tramo y la parrilla se vacía | J11: rótulo fijo «Best brain-training bus loop» y un contador «IQ=99 → 115 → 125 → 105» que **sube y baja** | toma continua |
+| 59-60 s | Logo «BUS CROWD» y **una barra de búsqueda dibujada con el nombre del juego y una lupa**, encima de las insignias de las tiendas | — | corte seco |
+
+- J12 es J05 de la semana 51 en otra tanda: **del 13 de noviembre a hoy suma 1,51 M**.
+- **El cierre «búscalo»** (la barra de búsqueda con el nombre) aparece también en Block Blast Lite (AU): sustituye al botón «Play» por la acción real que hace quien no toca el anuncio.
+
+#### AS. Royal Match, la grava que cae (Q05): 1,02 M en 5 días, 60 s
+| Tramo | Plano | Texto | Transición |
+|---|---|---|---|
+| 0-5 s | Maqueta física: una cueva de piedra azul, el Rey en una rampa y una serpiente abajo; una mano real con las uñas pintadas quita pasadores | ninguno | — |
+| 5-10 s | El Rey en 3D se desliza por la rampa | ninguno | corte seco a animación |
+| 12-45 s | Un embudo en forma de «S» lleno de grava gris que cae sobre el tablero de fichas de colores y lo va vaciando hacia abajo | ninguno | toma continua |
+| 59-60 s | «Choose the next level!» con **dos miniaturas de niveles** para elegir, y el logo | — | corte seco |
+
+- Es la entrada más rápida de la semana. La versión del 3 de diciembre (Q03, 319 k) abre con un imán que arrastra la grava.
+- Lo que gana es **una masa que cae y se reparte** (G7): en nuestro juego, eso es el chorro. Las manos y la maqueta física no se copian (✗).
+- **El cierre «elige el siguiente»** convierte la tarjeta final en una pregunta sin cifras ni promesas.
+
+#### AT. Magic Sort: el espejo crece y la tetera va a los hombres (M22, M30 y M34)
+- **El espejo en la calle del 21 de octubre suma 3,01 M** en sus cuatro versiones (2,37 M hace una semana; +27 %). M30, otra tanda del 30 de noviembre con el mismo antegancho, **1,05 M** (834 k). Mismo guion de la semana 47: 0-5 s la estantería con la pizarra «Only 1% can solve this puzzle.» y la gente; corte seco a 4 baldas de botellas con el tubo central rosa que se llena (medidor); logo y «Play Now!» encima del tablero al final.
+- **M34, la tetera de cristal (2 versiones, 134 k, 83 % hombres):** 0-20 s, en el centro, una tetera transparente en forma de corazón que se llena de rojo con las botellas que la rodean, sobre azul noche; a los 30 s, corte a un tablero en blanco, negro y verde con el tubo central verde. Recipiente con forma (G10) y paleta casi monocroma.
+- **El relevo del 16 de noviembre (M24, M31, M27 y M28) ya no aparece** entre los activos que cargan: a los ~33 días, mientras el del 21 de octubre sigue creciendo. Gana la pieza vieja con tandas nuevas (regla 19).
+
+#### AU. Block Blast Lite, el antegancho navideño (P22 y P23): 11 k y 65 k
+| Tramo | Plano | Texto |
+|---|---|---|
+| 0-10 s | Una plaza con mercado de Navidad nevado, el árbol y las luces; una mujer generada con IA empuja con un palo bloques gigantes hacia un hueco en cruz en el suelo; la gente mira | ninguno |
+| 10-12 s | **Zoom con desenfoque radial** hacia el hueco | — |
+| 12-36 s | El tablero de madera «Check your IQ» con el contador | «IQ=57 … 36 … 47» |
+| 36-40 s | El tablero estalla; logo, barra de búsqueda «BLOCK CRUSH» y «PLAY» | — |
+
+- **Es el espejo en la calle con decorado de temporada, y en la UE casi no llega:** 11 versiones del 3 de diciembre suman 11.323 personas; 6 del 14 de diciembre, 64.551. El mismo estudio llega a 554 k con su antegancho de barbería (P15). La temporada no salva un antegancho de personas.
+- La transición de zoom radial es nueva en lo que vemos. ✗ por las personas generadas.
+
+#### AV. Más puzles de la búsqueda «puzzle game»: Arrows (P20) y Brain Puzzle 2 (P21)
+- **Arrows Puzzle (53 k, 30 s, del 4 de diciembre):** logo arriba y el rótulo fijo «Only one arrow can move»; un corazón hecho de flechas blancas sobre azul oscuro que se vacía con cada toque. Es la familia de Arrow Jam (AQ) en pequeño.
+- **Brain Puzzle 2 (146 k, 82 % mujeres, 25 s):** «Help girl makeover» con un temporizador que baja de 00:30, una chica dibujada y la ropa a elegir; sale mal a los 20 s y cierra con un emoji llorando y «TRY AGAIN». Drama de fallo (X-drama, ✗).
+
+#### AW. TikTok: el medidor de acierto, la explosión de 10 s y el CTR más alto
+- **Coloring Match (T05), 323 k «me gusta», 22 s:** una berenjena de modelo arriba, una mano real pinta un lienzo morado y un sello «12% ACCURATE» → «65%» (azul) → «45%» → «43%» (rojo) cambia de cifra y de color según acierta. Es un medidor de acierto, que nuestro juego no tiene (§4 de la semana 48).
+- **Candy Crush (T39), 59 k, unos 10 s reales:** tablero, combo a 1,5 s, **la pantalla entera llena de caramelos a los 4 s** y el logo a los 7 s. El premio máximo en el segundo 4 y fuera.
+- **Cheap Shot (T40), 13 k, CTR 0,71 con presupuesto bajo:** un globo terráqueo con emojis, «A MULTIPLAYER GAME USING EMOJIS ONLY?» a los 2,5 s, «LEVEL UP TO BECOME STRONGER» a los 7 s. Una pregunta sobre el propio juego como gancho.
+- La lista de juegos de Brasil (180 días, por alcance) es la misma de la semana 51: TikTok cambia poco de una semana a otra.
+
+#### AX. Orgánico de la semana (YouTube): el meme de bloques
+- **«??? /block puzzle torture/», 2,1 M en 7 días (30 s):** un juego de bloques 3D cuyos bloques tienen cara (ojos y boca), una caja de madera, un cubo de basura gris y el rótulo propio «This game is so traumatizing...» encima de la partida, con el HUD del juego («Level 2»). El humor sale de que las piezas parecen sufrir. Solo se vio el fotograma de 1 s.
+- **«What hell-?! Poor thing», 963 k en 10 días:** otro meme de block puzzle del mismo tipo (por el título).
+- La serie de tetris físico se aplana («Glorious…» 5,4 M; 5,2 M hace una semana), pero sigue publicando a diario («Prime…», 263 k en 1 día).
+- «Patience Sort sorted this pyramid in 520 operations», 43 k en 4 días: un algoritmo de ordenar en barras de color, con el número de operaciones en el título.
+
+**Lo nuevo de la semana 52:**
+- **La regla en una línea, nombrando un color** (AQ): el rótulo fijo dice qué pieza lo suelta todo, o cuál no se deja soltar, y el vídeo es la respuesta. Arrow Jam suma 4,30 M con dos tableros casi sin color.
+- **Acabar sin resolver** (J14): 2,11 M sin enseñar el final.
+- **Cierres que no dicen «Play»:** la barra de búsqueda con el nombre del juego (AR y AU) y «elige el siguiente nivel» con dos miniaturas (AS).
+- **Una masa que cae y se reparte** (AS): la grava de Royal Match llega a 1 M en 5 días.
+- **El antegancho de temporada con personas no funciona en la UE** (AU), y la pieza vieja con tandas nuevas sigue ganando a su relevo (AT).
+
 ## 2. Lo que se repite en los que más alcanzan
 
 1. **El primer premio visible llega antes de 1-4 s**: un vertido, una explosión o un combo. Ninguno empieza con un logotipo ni con una pantalla de título.
@@ -464,6 +541,11 @@ Es **el espejo en la calle de Magic Sort copiado por otro estudio**, con la mism
 18. **Varios ciclos pequeños llenan los 60 s** (semana 51): Take Off Bolts encadena cuatro objetos de 12-15 s bajo un rótulo fijo de beneficio. Es el bucle de la regla 16 llevado a la duración que más alcanza en Meta.
 19. **Antes de cambiar la toma, el ganador se alarga con otra tanda de la misma pieza** (semana 51): los 12 grupos de Magic Sort reciben versiones nuevas el 3 de noviembre, el 30 de noviembre y el 3 de diciembre, y el espejo del 21 de octubre lleva 54 días activo (2,37 M sumando versiones). La rotación de 5 o 6 semanas de la regla 14 es un mínimo, no un tope. En orgánico equivale a volver a publicar la pieza que funcionó, no a retirarla.
 20. **Un número que sube en pantalla** (semana 51): el contador de Block Blast Lite crece con cada pieza (257 k, 74 % hombres). Sirve igual que el medidor de la regla 3 y pide menos pantalla.
+21. **La regla del nivel en un rótulo fijo, nombrando una pieza** (semana 52): «purple frees all!» y «I can't free green!» (Arrow Jam, 2,18 M y 2,11 M). El espectador busca esa pieza desde el fotograma 0, así que el gancho no necesita antegancho ni premio temprano. Matiza la regla 5: el texto propio funciona si es la regla del nivel, no un reto.
+22. **Se puede acabar sin resolver** (semana 52): la versión de Arrow Jam que termina con la pieza verde todavía atrapada alcanza lo mismo que la que la libera (2,11 M frente a 2,18 M). En orgánico, el final abierto pide la parte 2.
+23. **El cierre ya no es solo «Play»** (semana 52): Bus Crowd y Block Blast Lite dibujan una barra de búsqueda con el nombre del juego; Royal Match pregunta «Choose the next level!» con dos miniaturas. Los dos sirven para orgánico, donde no hay botón.
+24. **Siete casos de «poca variedad de color, público de hombres»** (semana 52): a los cinco de la regla 17 se suman Arrow Jam (dos colores, 54-58 % hombres) y la tetera de Magic Sort en blanco, negro y verde (83 % hombres).
+25. **El antegancho de temporada con personas no salva la pieza** (semana 52): el mercado de Navidad de Block Blast Lite, con 17 versiones, suma 76 k en la UE, cuando su antegancho de barbería llega a 554 k. Lo que funciona es la pieza vieja con tandas nuevas (regla 19): el espejo de Magic Sort del 21 de octubre crece un 27 % en una semana, mientras su relevo del 16 de noviembre ya no está activo.
 
 ## 3. Plantillas de guion para Tintalú (orgánico, con tomas reales)
 
@@ -621,6 +703,34 @@ El espejo de Magic Sort es un objeto físico con personas; el nuestro es el prop
 
 **Variante de la plantilla 2 con contador que sube (de AM, semana 51):** el reto del nivel 60 (`s2-reto-l60`) con «1 de N» … «N de N» cuias selladas en lugar de «Quedan». Necesita el modo `selladas` del contador (H16).
 
+### Plantilla 16. «La fruta que suelta la liana» (de AQ, semana 52), 20-30 s
+| Tramo | Plano | Texto |
+|---|---|---|
+| 0-1 s | El tablero del nivel 83 quieto, con la cuia atada por la Liana a la vista (`s2-mec-liana-l83`, sin la intro) | rótulo fijo arriba, toda la pieza: «Sella el [fruta] y se suelta», con la fruta escrita en su color |
+| 1-20 s | Los vertidos hasta que se sella la cuia de esa fruta, con toques H8 | el mismo rótulo |
+| ~20 s | La Liana se suelta: el premio | el mismo rótulo |
+| 20-28 s | Los vertidos que quedan, hasta la victoria, y la tarjeta final | — |
+
+- La regla es la del juego: la Liana con fruta se suelta cuando se sella una cuia de su fruta (glosario, mecánicas de la 1.0). La fruta y su color se leen de la toma, no se inventan.
+- **Versión de final abierto** (regla 22): se corta justo antes de sellar esa cuia, con «Falta el [fruta]», y la solución va en la parte 2 (como F11).
+- Para el público de hombres: un mundo de paleta oscura (H13).
+
+### Plantilla 17. «La barra de búsqueda» (cierre, de AR y AU, semana 52), 2-3 s
+| Tramo | Plano | Texto |
+|---|---|---|
+| últimos 2-3 s | La tarjeta final con una barra de búsqueda dibujada que escribe «Tintalú» letra a letra y una lupa, encima del icono | «Tintalú» en la barra; en YouTube, Instagram y Facebook, el enlace de Play en la descripción |
+
+- Sustituye al botón «Jugar» en lo orgánico, donde no hay botón que tocar. Lo que se escribe es el nombre real de la ficha de Play; nada de «gratis», «#1» ni cifras.
+- Se prueba contra la tarjeta final de siempre en dos publicaciones de la misma pieza (regla 12: se cambia una sola cosa).
+
+### Plantilla 18. «¿Cuál juegas mañana?» (cierre, de AS, semana 52), 3-4 s
+| Tramo | Plano | Texto |
+|---|---|---|
+| últimos 3-4 s | Dos miniaturas de niveles reales que vienen después (por ejemplo, el estreno de la Lluvia del 143 y el del Brote del 163, de `s2-mec-*`), quietas una al lado de la otra | «¿Cuál juegas mañana?» |
+
+- Una pregunta que invita a comentar, sin promesas. Las dos miniaturas son fotogramas de tomas del banco.
+- Va bien detrás de F12 y de la plantilla 13, que acaban en una victoria.
+
 ## 4. Lo que no copiamos (§0)
 
 - Las personas reales o generadas con tablero físico (Magic Sort «Only 1 %», Nut Sort).
@@ -650,8 +760,16 @@ El espejo de Magic Sort es un objeto físico con personas; el nuestro es el prop
   - el contador de «IQ» de Block Blast Lite: cifra sin fuente (el contador que sube sí, contando cuias);
   - la cara del jugador en un recuadro (Flashback, Capy Merge) y la creadora a cámara: solo con una persona real, nunca generada;
   - «NO ADS. NO WIFI.» de Royal Match: en Tintalú hay anuncios.
+- Semana 52:
+  - la maqueta física y las manos de Royal Match, y el mercado de Navidad con personas generadas de Block Blast Lite;
+  - el drama de cambio de imagen con «TRY AGAIN» de Brain Puzzle 2;
+  - el contador de «IQ» de Bus Crowd y Block Blast Lite (el cierre con la barra de búsqueda sí);
+  - el meme de las piezas que «sufren» («block puzzle torture»): nuestras cuias no tienen cara y los personajes no sufren. Lo que se toma es el rótulo propio de una línea sobre una partida real;
+  - el «% ACCURATE» de Coloring Match (ya en la semana 48).
 
 ## 5. Fuentes y límites de esta pasada
+
+- **Grupos de anuncios en Meta, versión a versión (semana 52):** «See summary details» abre un panel con todas las versiones; dentro, un clic en cada «See ad details» y en cada «Transparency by location» deja leer el alcance de todas sin salir de la búsqueda. Las cifras de AQ, AR, AT y AU son sumas de versiones.
 
 - **Meta, con el país en ES:** da el alcance real en la UE. Los anuncios agrupados no se pueden leer sin abrir cada versión.
   - Semana 46: abrir `https://www.facebook.com/ads/library/?id=<ID>` funciona aunque redirija a `country=US`, porque el diálogo trae «EU transparency» con el alcance.

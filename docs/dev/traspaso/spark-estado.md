@@ -6,6 +6,21 @@ Orden de este archivo (encargo §9, punto 5): arriba el resumen; después, una e
 
 ---
 
+### 2026-12-21 · Tendencias semana 2026-52: HECHO
+- **95 referencias** en `semilla-2026-52.json`: 76 puestas al día y 19 nuevas; 232 en la biblioteca. Informe: `docs/marketing/tendencias/2026-52.md`. Hay 8 guiones desmontados con el visor (`guiones-que-funcionan.md` §1, AQ a AX), las reglas 21 a 25 y las plantillas 16, 17 y 18; en `linea-de-produccion.md`, el formato F16, los vídeos 19 a 21 y las herramientas H18 y H19 (la fábrica no cambia desde el 2026-11-09). Método nuevo: el alcance de cada versión de los grupos de Meta se lee desde «See summary details» (21 grupos).
+- **Cifras más altas:**
+  - Meta UE: **Arrow Jam (flechas), 4,30 M** con dos piezas de 60 s del mismo guion (2,18 M y 2,11 M; 54-58 % hombres). Block Blast, 3,33 M (se frena: +0,21 M en la semana). El espejo de Magic Sort del 21 de octubre, 3,01 M sumando versiones (+27 %). Royal Match, **1,02 M en 5 días** con una grava que cae por un embudo.
+  - TikTok: la lista de juegos de Brasil no cambia (Block Blast, 1,05 M «me gusta»; Stacky Dash, 949 k).
+  - YouTube: un meme de juego de bloques, **2,1 M en 7 días**; la serie de tetris físico se aplana (5,4 M).
+- **Ganchos que suben:**
+  - G11 (tablero que se arma o se vacía), de 223 a 516 de peso, y G1 (falta uno), de 80 a 209: la regla del nivel en un rótulo fijo y el final abierto de Arrow Jam.
+  - Cierres sin botón: la barra de búsqueda con el nombre del juego (Bus Crowd, 1,51 M) y «Choose the next level!» con dos miniaturas (Royal Match).
+  - Siete casos de «poca variedad de color, público de hombres». El antegancho navideño con personas de Block Blast Lite no llega (76 k con 17 versiones), y el relevo de Magic Sort del 16 de noviembre ya no aparece activo.
+- **No se pudo ver:**
+  - Instagram (pide iniciar sesión, cuarta pasada) y TikTok sin la sesión del dueño (solo Brasil).
+  - Google: la razón social de Royal Match (Dream Games Publishing Ltd) sin abrir fichas; la de Block Blast, sin encontrar.
+  - Los vídeos de los grupos de Hole.io, Screw Jam Handler y Nut Sort Magic2, y si el relevo de Magic Sort está apagado de verdad.
+
 ### 2026-12-14 · Tendencias semana 2026-51: HECHO
 - **108 referencias** en `semilla-2026-51.json`: 56 puestas al día y 52 nuevas; 213 en la biblioteca. Informe: `docs/marketing/tendencias/2026-51.md`. **Las semanas 49 y 50 no tienen informe** (la comparación es con la 48). Hay 8 guiones desmontados con el visor (`guiones-que-funcionan.md` §1, AI a AP), las reglas 17 a 20, las plantillas 13, 14 y 15, los formatos F14 y F15, los vídeos 15 a 18 y las herramientas H16 y H17 en `linea-de-produccion.md`.
 - **Cifras más altas:**
