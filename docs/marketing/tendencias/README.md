@@ -76,6 +76,12 @@ El dueño pidió cifras de lo que funciona, no solo longevidad, y mirar también
 - **TikTok, los vídeos:** la página de detalle devuelve a la lista. El vídeo de cada anuncio se ve desde la respuesta de la lista, en el mismo visor de fotogramas que se usa con Meta.
 - **Guiones:** cada semana se desmontan segundo a segundo los 6-8 anuncios con más cifra, de cualquier género (planos, transiciones, textos y cierre). Las plantillas para Tintalú se ponen al día en `guiones-que-funcionan.md`.
 
+- **Añadido de la semana 2026-53:**
+  - **Búsquedas nuevas en Meta:** `merge game` y `arrow`. La primera trae los juegos de fusión, que no seguíamos; la segunda, más juegos de flechas.
+  - **Cambiar de búsqueda sin recargar:** si se escribe en el cuadro de la propia página, las funciones pegadas siguen vivas. Se pierde el filtro de vídeo, pero no el orden ni el país.
+  - **YouTube, lo más visto de la semana:** `sp=CAMSBAgDEAE%3D` (orden por vistas, última semana). Es lo que enseñó los directos.
+  - **Anuncios que desaparecen de la lista:** se abren por su ID; la ficha dice «Inactive» y la fecha de cierre.
+
 ## Límites de la versión 1
 
 - **Sin las API oficiales.** La API de Meta Ad Library pide verificar la identidad del dueño. La de datos de YouTube pide una clave del dueño. Se pasará a ellas en la versión 2 si hacen falta.

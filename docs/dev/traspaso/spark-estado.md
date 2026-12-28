@@ -6,6 +6,16 @@ Orden de este archivo (encargo §9, punto 5): arriba el resumen; después, una e
 
 ---
 
+### 2026-12-28 · Tendencias semana 2026-53: HECHO
+- **128 referencias** en `semilla-2026-53.json`: 82 puestas al día y 46 nuevas; 278 en la biblioteca. Informe: `docs/marketing/tendencias/2026-53.md`. Guiones AY a BJ, reglas 26 a 31 y plantillas 19 a 21 en `guiones-que-funcionan.md`; formatos F17 y F18, vídeos 22 a 25 y herramientas H20 y H21 en `linea-de-produccion.md`.
+- **Cifras más altas:**
+  - Meta UE: el espejo de Magic Sort, **4,32 M** sumando nueve versiones; Block Blast, **3,81 M**; y un género que no mirábamos, la fusión: Hotel Legacy, **3,61 M en 24 días**, y Tasty Travels, 3,49 M.
+  - TikTok: Block Blast, 1,05 M «me gusta» (sin cambios).
+  - YouTube: los directos. El mayor, 9,9 M en 11 horas; uno de agua sin voz ni cara, 351 k con 2.600 suscriptores.
+- **Lo que sube:** la restauración con encuadre fijo, el doble medidor (avance y peligro) y la regla en una línea con final sin resolver (Bus Crowd, 1,29 M en 13 días).
+- **Correcciones a la semana 52:** el relevo de Magic Sort se cerró el 23 de diciembre, no antes; Block Blast no se frena; el nivel 123 del Barro no es un tablero apagado.
+- **No se pudo ver:** Instagram (sin sesión), TikTok más allá de 20 anuncios por lista (sin sesión), `goods sort` y `candy crush` en Meta, y el audio. **Pendiente del dueño:** si quiere probar los directos (H20) y, si puede, volver a abrir las sesiones de TikTok for Business e Instagram en el navegador integrado.
+
 ### 2026-12-21 · Tendencias semana 2026-52: HECHO
 - **95 referencias** en `semilla-2026-52.json`: 76 puestas al día y 19 nuevas; 232 en la biblioteca. Informe: `docs/marketing/tendencias/2026-52.md`. Hay 8 guiones desmontados con el visor (`guiones-que-funcionan.md` §1, AQ a AX), las reglas 21 a 25 y las plantillas 16, 17 y 18; en `linea-de-produccion.md`, el formato F16, los vídeos 19 a 21 y las herramientas H18 y H19 (la fábrica no cambia desde el 2026-11-09). Método nuevo: el alcance de cada versión de los grupos de Meta se lee desde «See summary details» (21 grupos).
 - **Cifras más altas:**

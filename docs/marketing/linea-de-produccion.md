@@ -68,6 +68,8 @@ Cada formato tiene su referencia medida, su eje y su material del banco de tomas
 | F14 | **Arreglando un nivel atascado** (abre en el atasco y sale con una ayuda real; semana 51) | «Fixed All 3D Tetris Mistakes», 320 k en 5 días en YouTube | reto | `s4-atasco-marea-l39` y `s4-atasco-rescate-l39`; plantilla 14 | 15-20 s | Mecánicas · viernes, alterna con F5 |
 | F15 | **Río abajo, nivel N** (serie de plano fijo con el banco de tomas; semana 51) | Serie diaria de tetris físico: 5,2 M en 2 semanas y 896 k en 2 días | progreso | los 12-15 primeros segundos de `s1-llegada-l30` … `l300` (nueve niveles); plantilla 15 | 12-15 s | Viaje · diario durante 9 días; cubre el hueco de F13 hasta H15 |
 | F16 | **La fruta que suelta la liana** (la regla del nivel en un rótulo fijo; semana 52) | Arrow Jam «purple frees all!» 2,18 M e «I can't free green!» 2,11 M en la UE (54-58 % hombres) | reto | `s2-mec-liana-l83` sin la intro, con toques H8; la fruta y su color, leídos de la toma; plantilla 16 | 20-30 s; final abierto, 12-15 s | Mecánicas · miércoles, alterna con F3 |
+| F17 | **En directo desde el río** (partida real, vertical, sin voz; semana 53) | «LIVE water sort, No Talking»: 351 k en 5 días con 2.600 suscriptores en YouTube | relajación | una partida real en el teléfono, desde el nivel 40; plantilla 21 | 45-60 min | Comunidad · piloto de 4 directos, cuando exista H20 y lo abra el dueño |
+| F18 | **Que no se atasque** (medidor de peligro; semana 53) | Tasty Travels, la cinta «21/50 → 36/50 → 13/50»: 3,49 M en la UE | medidor | `s4-atasco-marea-l39` con las cuias libres contadas; plantilla 20 | 18-22 s | Mecánicas · viernes, alterna con F14 |
 
 **Antegancho de revelado (semana 46), variante de F2:**
 - Royal Match (1,25 M) y Block Blast P07 (790 k) abren con 2-4 s de algo que se revela o se limpia.
@@ -89,6 +91,12 @@ Cada formato tiene su referencia medida, su eje y su material del banco de tomas
 **La regla en un rótulo y el final abierto (semana 52), F16:** Arrow Jam suma 4,30 M con dos piezas de 60 s que solo dicen la regla («purple frees all!», «I can't free green!») sobre un tablero de dos colores; la que acaba sin liberar la pieza alcanza lo mismo que la que la libera. Nosotros: la Liana con fruta del nivel 83 (se suelta al sellar una cuia de su fruta), con el rótulo de la regla real. La versión de final abierto lleva la solución en la parte 2 (F11).
 
 **Cierres nuevos (semana 52), para todos los formatos:** la barra de búsqueda con el nombre del juego (Bus Crowd, 1,51 M; Block Blast Lite) y «¿Cuál juegas mañana?» con dos miniaturas de niveles (Royal Match, 1,02 M en 5 días). En orgánico no hay botón: se prueban contra la tarjeta final de siempre, una pieza cada vez (plantillas 17 y 18; H18 y H19).
+
+**El encuadre fijo con fases (semana 53), variante de F2:** Hotel Legacy va de ruina a palacio en 7 s sin mover la cámara (3,61 M y 3,35 M en la UE, 88-89 % mujeres). Nosotros: el nivel 123 cortado en las cuias selladas, siempre con el mismo encuadre (plantilla 19). Ojo: el tablero del 123 no está apagado; solo lo parece durante el aviso de estreno.
+
+**La paleta como prueba (semana 53), descartada por ahora:** Tile Explorer publica la misma partida en blanco y en colores (CTR 0,27 y 0,35 en TikTok). Nosotros no tenemos cómo: las skins del banco (`s3-skin-m02` a `m04`) solo cambian el corcho y la base.
+
+**El número grande que baja (semana 53), refuerza F9:** Hole.io abre con un contador que cae de 8.564 a 82. En el vídeo 8, «Quedan» va grande. La toma del nivel 303 dura unos 35 s de juego, no 40-60.
 
 **Público:** el agua llega a mujeres de 35-64; el flujo y los rescates, a hombres de 25-44.
 - Para el público de mujeres: F1, F2 y F3.
@@ -123,6 +131,10 @@ Orden pensado para salir con lo que ya existe y sumar formatos según lleguen la
 | 19 | **«Sella el [fruta] y se suelta»**: el nivel 83 de la Liana con la regla en un rótulo fijo, hasta que la Liana se suelta y la victoria; 20-30 s (semana 52) | F16 | por montar (`s2-mec-liana-l83` existe en los tres idiomas); antes, leer en la toma qué fruta suelta la Liana | `montar_himno.py` con un rótulo fijo y toques H8 |
 | 20 | **«Falta el [fruta]»**: la misma toma cortada justo antes de sellar la cuia que suelta la Liana; 12-15 s, con la parte 2 en el vídeo 19 (semana 52) | F16 (final abierto) | por montar; se publica uno o dos días antes que el 19 | `momentos.py` para el corte; `montar_himno.py` |
 | 21 | **Prueba de cierre**: el vídeo 12 o el 15 publicado dos veces, una con la tarjeta final de siempre y otra con la barra de búsqueda «Tintalú» o con «¿Cuál juegas mañana?» (semana 52) | plantillas 17 y 18 | espera H18 y H19 | `plantillas.py`; se compara con H10 |
+| 22 | **«Antes · Después»**: el nivel 123 con encuadre fijo, cortado en cada cuia sellada; 12-15 s (semana 53) | F2 (encuadre fijo) | por montar (`s2-mec-barro-l123` existe en los tres idiomas); releva al 13 | `momentos.py` para los cortes; `montar_himno.py` |
+| 23 | **«Que no se atasque»**: el nivel 39 con las cuias libres contadas, el atasco y la Marea; 18-22 s (semana 53) | F18 | espera H21 y una toma con eventos; sin ellas, sale como el vídeo 16 | `montar_himno.py` con `contador` en modo `libres` |
+| 24 | **«Seis segundos»**: el nivel 46 a un vertido del final, con «¿Cuál es el último vertido?», en bucle; 6 s (semana 53) | F4 (corto) | por montar (`s2-reto-l46` existe); la respuesta, en el vídeo 11 | `montar_hf.py` con `"bucle"` |
+| 25 | **Directo n.º 1** (semana 53) | F17 | espera H20 y al dueño | teléfono y programa de emisión |
 
 pt-BR y en, cuando apruebes los de español (decisión del 2026-11-04). Cada vídeo, una vez montado, pasa por tu visto bueno antes de ir a la cola. Nada se publica sin él.
 
@@ -168,6 +180,13 @@ pt-BR y en, cuando apruebes los de español (decisión del 2026-11-04). Cada ví
 | **H17. Lote de la serie numerada** (F15, semana 51) | un brief a mano por pieza | sí | Un guion que genere los nueve briefs de «Río abajo, nivel N» desde `indice.md` del banco, con el corte de `momentos.py` en el primer sellado | pequeño |
 | **H18. Tarjeta final con barra de búsqueda** (plantilla 17, semana 52) | la tarjeta final de siempre (`plantillas.py`) | sí | Una variante de la tarjeta en `plantillas.py`: una barra redondeada con lupa donde «Tintalú» se escribe letra a letra en 1,5 s, encima del icono; `"cierre": "busqueda"` en el brief | pequeño |
 | **H19. Cierre con dos miniaturas** (plantilla 18, semana 52) | no | sí | Sacar con ffmpeg un fotograma de dos tomas del banco (por ejemplo, `s2-mec-lluvia-l143` y `s2-mec-brote-l163`), ponerlos uno al lado del otro con «¿Cuál juegas mañana?» en `plantillas.py`; `"cierre": "elige"` en el brief | pequeño |
+| **H20. Emitir en directo en vertical** (F17, semana 53) | no | sí | Lo más simple es emitir desde la app de YouTube del teléfono, compartiendo la pantalla. La alternativa es `scrcpy` con un programa de emisión en el PC, que hay que instalar. **Lo decide el dueño:** hace falta su cuenta, comprobar los requisitos de YouTube para directos y quién juega | medio |
+| **H21. Contador de cuias libres** (F18, semana 53) | `contador` solo tiene `vertidos` y `quedan` | sí | Modo `libres` en `efectos.py`, junto a `selladas` (H16): cuenta las cuias vacías tras cada vertido y cambia de color al llegar a 0. La toma `s4-atasco-marea-l39` no trae eventos de vertido: hay que regrabarla con `director.py` o apuntar los cambios a mano mirando la toma | medio |
+
+**Revisión del 2026-12-28:**
+- **Sin cambios en la fábrica** desde el 2026-11-09: siguen hechas H1, H2, H4, H5 y H8.
+- **H3, H11 y H14 a H19:** siguen sin hacer.
+- **Nuevas:** H20 (emitir en directo) y H21 (contador de cuias libres). Los vídeos 22 y 24 no esperan ninguna herramienta, y el 8 ya se puede montar en español.
 
 **Revisión del 2026-12-21:**
 - **Sin cambios en la fábrica** desde el 2026-11-09 (`C:\AI\marketing\fill-game-marketing\fabrica`, mismas fechas de archivo): siguen hechas H1, H2, H4, H5 y H8. `contador` sigue con los modos `vertidos` y `quedan` (H16 por hacer).

@@ -514,6 +514,106 @@ Se vieron sin sonido con el visor de fotogramas (0,1, 0,7, 1,5, 2,5, 4, 7, 12, 2
 - **Una masa que cae y se reparte** (AS): la grava de Royal Match llega a 1 M en 5 días.
 - **El antegancho de temporada con personas no funciona en la UE** (AU), y la pieza vieja con tandas nuevas sigue ganando a su relevo (AT).
 
+### Semana 2026-53 (2026-12-28): los que más alcanzan, vistos fotograma a fotograma
+
+Vistos sin sonido con el visor (0,1 a 50 s y el final): los tiempos de corte son aproximados. En los grupos de Meta, la cifra es la suma de las versiones cuando se dice. Notas completas en `C:\AI\marketing\tendencias\notas-2026-53.md`.
+
+#### AY. Hotel Legacy, la restauración (fusión, F01 y F02): 3,61 M en 24 días y 3,35 M en 31, 88-89 % mujeres, 55-59 s
+| Tramo | Plano (F01, el acantilado) | Plano (F02, el salón) | Texto | Transición |
+|---|---|---|---|---|
+| 0-2 s | Un hotel en ruinas cubierto de musgo sobre el mar; una empleada ya lo limpia con agua a presión | Un salón lleno de barro; una empleada empuja una rasqueta hacia la cámara y deja **una franja limpia** | ninguno; en F02, el logo pequeño arriba a la izquierda desde el fotograma 0 | — |
+| 2-7 s | Se cae el tejado, se arma el nuevo, aparece la terraza: **de ruina a palacio en 7 s**, con el mismo encuadre | Se llevan la alfombra, espuma blanca, pulidoras: cuatro pasos y el suelo brilla | ninguno | saltos de fase con la cámara quieta |
+| 12-50 s | Corte a la partida: un hotel en 3D con mucha gente en la puerta; se compran camas de «200» una a una | La misma restauración, ahora en el juego: habitación a habitación, el barro desaparece y entra el color | cifras del propio juego | corte seco |
+| final | Logo, «PLAY NOW» y barra de búsqueda con el nombre | igual | — | corte seco |
+
+- **Es el segundo anuncio con más alcance que hemos medido esta semana,** y crece a unas 150.000 personas al día (Block Blast P07, a unas 69.000).
+- El gancho es **una sola imagen que mejora a la vista**: se entiende sin leer y el primer cambio llega en 1,5 s.
+- La limpieza no se corta en el gancho: el juego repite la misma idea (barro, limpio, color).
+- ✗ para nosotros: las personas y el hotel generados. Se copia el encuadre fijo con fases y el «antes y después».
+- [NV] No se comprobó si esas pantallas existen en el juego.
+
+#### AZ. Tasty Travels, la cinta de sushi (fusión, F03): 3,49 M en 40 días, 87 % mujeres, 60 s
+| Tramo | Plano | Texto | Transición |
+|---|---|---|---|
+| 0-1,5 s | Partida ya empezada: cinta de sushi alrededor del cocinero, cuatro clientes con su pedido y cinco columnas de piezas abajo | del juego: «1/52» (pedidos) y **«21/50» (sitio ocupado en la cinta)** | — |
+| 1,5-12 s | Cada toque suelta una columna entera a la cinta; la barra sube **21 → 27 → 34 → 36** y pasa de verde a marrón | los mismos medidores | toma continua |
+| 12-50 s | Los clientes se sirven, la cinta se vacía (**23 → 13**) y los pedidos suben a 10/52 | igual | toma continua |
+| final | Ilustración con el logo, «PLAY NOW» y barra de búsqueda | — | corte seco |
+
+- **Dos medidores a la vez: uno de avance y otro de peligro.** El segundo sube hasta parecer que se pierde y luego baja. Es tensión sin drama ni texto añadido.
+- Sin antegancho, sin mano y sin cortes durante 50 s; el logo está en la esquina desde el principio.
+
+#### BA. Tasty Travels, el rescate (F04 y F05): 2,12 M y 1,94 M
+- F04 (42 s): 0-2 s, una mujer en un balancín sobre lava; 2,5 s, corte con barrido; 4-12 s, una serpiente gigante baja hacia ella mientras una mano quita fichas; 20-30 s, la grava que cae sobre el tablero, como la de Royal Match (AS). A los 40 s, el logo.
+- Es el guion de Royal Match copiado por otro estudio. ✗ por el rescate (X) y porque no parece su propio juego.
+
+#### BB. Bus Crowd, «I CAN'T REACH THE RAINBOW!» (atascos, J15 y J16): 1,29 M en 13 días, 71-73 % hombres, 60 s
+| Tramo | Plano | Texto | Transición |
+|---|---|---|---|
+| 0 s | Una cola en anillo **casi toda negra**, con un poco de rojo y, atascado detrás, el arcoíris; abajo, cuatro buses largos de colores y decenas de buses negros | rótulo fijo arriba, toda la pieza: «I CAN'T REACH THE **RAINBOW**!» (la palabra, en colores) | — |
+| 1,5 s | La mano toca el bus rojo, no puede salir y **salta un emoji enfadado** | el mismo | toma continua |
+| 4-55 s | Salen buses negros, la cola gira y se aclara muy poco a poco | el mismo | toma continua |
+| 60 s | **Acaba sin llegar al arcoíris**; logo y barra de búsqueda | — | fundido a oscuro |
+
+- La misma pieza en dos cuentas del estudio: 765.656 y 526.617 personas.
+- Repite, punto por punto, el guion de Arrow Jam (AQ): una regla en una línea, un color que falta, tablero sin color y final sin resolver. **Es el tercer anuncio de dos juegos distintos que gana así.**
+- Novedad: **la jugada equivocada en el segundo 1,5** enseña la regla mejor que el rótulo.
+
+#### BC. Arrowscapes (flechas, J17 y J18): 1,86 M y 848 k
+- **J17 (39 s, 54 % mujeres, 45-54):** fondo negro, laberinto de flechas rosas y, dentro, dos cachorros encerrados; «99% Fail — Dare to Try?» arriba; las flechas que salen se vuelven blancas; a los 38 s se desenfoca y aparecen el logo y «Play». Muy pocas jugadas en 30 s: gana la calma.
+- **J18 (59 s):** el mismo juego en cuatro colores, con un medidor de «IQ», Einstein y una creadora en un recuadro con subtítulos. Menos de la mitad de alcance.
+- ✗ «99 %» e «IQ» (cifras sin fuente) y los cachorros encerrados (rescate).
+
+#### BD. Magic Sort: el espejo de la calle llega a 4,32 M y recibe tandas en plena Navidad
+- **M22 (21 de octubre):** 4,32 M sumando nueve versiones (3,01 M hace una semana, +44 %). La versión principal sola, 2,36 M.
+- **M30:** 1,72 M (1,05 M). **M21, el nivel oscuro:** 1,50 M (1,25 M), 65 % hombres.
+- **Al menos 14 versiones nuevas entre el 22 y el 28 de diciembre,** todas de piezas de octubre y noviembre. Ni un vídeo nuevo entre lo que se leyó.
+
+#### BE. Royal Match cambia toda la tanda cada semana (Q05, Q06 y Q07)
+- **Q05 (la grava, 1,02 M en 5 días) se apagó el 23 de diciembre** con 1,11 M, a los 7 días.
+- Su relevo del 21 de diciembre son ocho piezas; la mayor, **155 k en 7 días (Q06, 77 % hombres)**: 0-4 s, el Rey cubierto de barro en una rampa y **una manguera que lo limpia**; 7 s, agua que entra en una pecera; 12-45 s, la grava sobre el tablero; cierre «Choose the next level!».
+- Royal Kingdom (Q07, 155 k en 6 días) usa el mismo guion con una serpiente y un destornillador.
+
+#### BF. Nut Sort Magic2: quien sale en pantalla es quien lo ve (N14 y N15)
+- **N14 (410 k, 80 % mujeres, 42 % de 65 o más):** 0-4 s, una pareja mayor ordena tuercas de colores de verdad; a los 7 s, el mismo tablero en el juego, con «TEST YOUR IQ».
+- **N15 (300 k, 73 % hombres):** 0-4 s, dos mecánicas mayores y tuercas **rosas y negras**; luego, «Sort all **Pink** nuts on one bolt» fijo. Octavo caso de «poca variedad de color, público de hombres», y otra vez la regla con el color nombrado.
+- ✗ por las personas y el «IQ».
+
+#### BG. Block Blast Lite en la plaza (P24 y P25): 529 k y 289 k en 18 días
+- **P24 (56 s, 58 % mujeres, 45-64):** un árbitro y varios concursantes intentan encajar bloques gigantes en un hueco del suelo, uno tras otro, y fallan; a los 30 s, el tablero de madera con «Check your IQ».
+- **P25 (40 s):** la misma idea ante la Puerta de Brandeburgo y con el texto en alemán. Aun así, sus países principales son Rumanía e Italia: el decorado local no decidió a quién llegó.
+- La versión navideña del mismo estudio sigue sin alcance (de 2 a 15 k por versión leída). ✗ por las personas y el «IQ».
+
+#### BH. Hole.io (H05 y H06): 1,82 M y 728 k sumando versiones
+- **H05 (57 s, 67-79 % hombres en sus dos versiones mayores):** 0-4 s, un esqueleto gigante camina por la ciudad y cae en el agujero; luego, edificios y fichas; cierra con un botón rojo **«FAIL»** sobre el mar.
+- **H06 (60 s):** un tubo suelta miles de bolas y **un número grande baja 8.564 → 4.493 → 82**; después el agujero ya se traga rascacielos. El contador que baja es el medidor más claro de la semana.
+
+#### BI. TikTok: Tile Explorer, la misma toma con dos paletas (T41 y T42)
+| Tramo | Plano | Texto |
+|---|---|---|
+| 0-1,5 s | Fondo vacío; **las fichas de fruta caen y arman el tablero** | ninguno |
+| 1,5-26 s | La mano une filas y columnas iguales, que estallan con confeti; arriba, cuántas quedan de cada fruta | contadores del juego |
+| 28-30 s | Logo y barra de búsqueda | «Tile Explorer» |
+
+- **T41, fichas blancas:** 194 k «me gusta», CTR 0,27. **T42, la misma partida con fichas de colores y fondo negro:** 160 k, CTR 0,35. Es una prueba A/B a la vista: solo cambia la paleta.
+
+#### BJ. Orgánico (YouTube): los directos se llevan las vistas
+| Directo | Vistas | Qué se ve |
+|---|---|---|
+| «Block Puzzle Day 3», Abi Gaming (1 M de suscriptores) | 9,9 M en 11 h | vertical: el creador arriba, los bloques con cara abajo, chat con corazones |
+| «Colorful face-matching puzzle… LIVE! 62», FoilVibe ASMR | 5,3 M en 3 días | vertical: unas manos montan cubos con caras; serie numerada (del 51 al 62 en una semana) |
+| «#345 LIVE water short», Hello Imran ji | 394 k en 4 días | un juego de agua; serie numerada |
+| **«LIVE water sort, No Talking», ASMR Tunnel (2.600 suscriptores)** | **351 k en 5 días** | **vertical: solo la partida a pantalla completa, sin voz ni cara, casi 2 h** |
+
+- En la misma semana, los Shorts de agua subidos hace horas tienen de 700 a 1.300 vistas. Una excepción: «Can you solve this? Water Sort Puzzle Level 16», **6 segundos**, 17 k en 2 semanas.
+- Cuidado al comparar: en un directo cuenta como vista quien pasa por él en el feed. No equivale a la retención de un Short [NV].
+- El meme de «block puzzle torture» (AX) pasa de Short a directo; el original va por 2,2 M.
+
+**Lo nuevo de la semana 53:**
+- **Los juegos de fusión son los grandes que no mirábamos** (AY, AZ): es la primera vez que se busca `merge game`, así que no sabemos si suben o ya estaban.
+- **La restauración con encuadre fijo** y **el doble medidor**.
+- **El directo vertical sin voz**, al alcance de un canal pequeño.
+
 ## 2. Lo que se repite en los que más alcanzan
 
 1. **El primer premio visible llega antes de 1-4 s**: un vertido, una explosión o un combo. Ninguno empieza con un logotipo ni con una pantalla de título.
@@ -546,6 +646,13 @@ Se vieron sin sonido con el visor de fotogramas (0,1, 0,7, 1,5, 2,5, 4, 7, 12, 2
 23. **El cierre ya no es solo «Play»** (semana 52): Bus Crowd y Block Blast Lite dibujan una barra de búsqueda con el nombre del juego; Royal Match pregunta «Choose the next level!» con dos miniaturas. Los dos sirven para orgánico, donde no hay botón.
 24. **Siete casos de «poca variedad de color, público de hombres»** (semana 52): a los cinco de la regla 17 se suman Arrow Jam (dos colores, 54-58 % hombres) y la tetera de Magic Sort en blanco, negro y verde (83 % hombres).
 25. **El antegancho de temporada con personas no salva la pieza** (semana 52): el mercado de Navidad de Block Blast Lite, con 17 versiones, suma 76 k en la UE, cuando su antegancho de barbería llega a 554 k. Lo que funciona es la pieza vieja con tandas nuevas (regla 19): el espejo de Magic Sort del 21 de octubre crece un 27 % en una semana, mientras su relevo del 16 de noviembre ya no está activo.
+
+26. **Un solo plano que mejora a la vista** (semana 53): Hotel Legacy pasa de ruina a palacio en 7 s sin mover la cámara (3,61 M y 3,35 M). Las fases son cuatro o cinco y cada una dura 1-2 s.
+27. **Dos medidores, uno de avance y otro de peligro** (semana 53): la cinta de Tasty Travels sube a 36/50 y baja a 13/50 (3,49 M). Completa la regla 3: el medidor también puede dar miedo.
+28. **La regla con un color nombrado y el final sin resolver se confirman en otro juego** (semana 53): Bus Crowd, 1,29 M en 13 días. Refuerza las reglas 21 y 22. Añade la jugada equivocada en el segundo 1,5.
+29. **Dos estrategias de rotación opuestas** (semana 53): Magic Sort alarga la misma pieza con tandas (4,32 M a los 68 días); Royal Match cambia todo cada semana, aunque la pieza vaya bien (1,11 M en 7 días y su relevo, 155 k). Con pocas piezas al mes, a nosotros nos sirve la primera.
+30. **La paleta se prueba con la misma toma** (semana 53): Tile Explorer publica la misma partida en blanco (CTR 0,27) y en colores sobre negro (0,35). Nosotros no podemos copiarlo hoy: las skins solo cambian el corcho y la base de la cuia.
+31. **En orgánico, el directo vertical llega más que el Short** (semana 53): un canal de 2.600 suscriptores suma 351 k con una partida de agua sin voz. Las cifras de directo y de Short no miden lo mismo.
 
 ## 3. Plantillas de guion para Tintalú (orgánico, con tomas reales)
 
@@ -731,6 +838,33 @@ El espejo de Magic Sort es un objeto físico con personas; el nuestro es el prop
 - Una pregunta que invita a comentar, sin promesas. Las dos miniaturas son fotogramas de tomas del banco.
 - Va bien detrás de F12 y de la plantilla 13, que acaban en una victoria.
 
+### Plantilla 19. «El tablero que se ordena solo a la vista» (de AY, semana 53), 12-15 s
+| Tramo | Plano | Texto |
+|---|---|---|
+| 0-1,5 s | El tablero del nivel 123 mezclado, con el barro a la vista; el primer vertido ya está en marcha | ninguno |
+| 1,5-10 s | Cuatro o cinco fases con **el mismo encuadre exacto**: cada corte salta a la siguiente cuia sellada (`s2-mec-barro-l123`) | ninguno |
+| 10-13 s | Todas selladas, quieto 1 s | ninguno |
+| 13-15 s | Fotograma del principio junto al del final | «Antes · Después» |
+
+- El encuadre no se mueve nunca: el cambio se nota porque lo demás está quieto.
+- **Corrección a lo dicho en semanas anteriores:** en la toma del 123 el tablero solo se ve apagado durante el aviso de estreno. El barro son unas pocas dosis marrones. Lo que cambia a la vista es el orden, no un tablero gris que recupera el color.
+
+### Plantilla 20. «Que no se atasque» (de AZ, semana 53), 18-22 s
+| Tramo | Plano | Texto |
+|---|---|---|
+| 0-6 s | Vertidos del nivel 39 (`s4-atasco-marea-l39`) con las cuias libres contadas arriba | «Libres: 2 → 1 → 0»; el número se pone rojo al llegar a 0 |
+| 6-9 s | «No hay más vertidos»: el aviso real del juego | del juego |
+| 9-20 s | Deshacer · Marea y los vertidos que siguen; el contador vuelve a subir | «Libres: 1» |
+
+- El número tiene que ser el de la partida real. La toma del 39 no trae eventos de vertido: o se regraba con `director.py` o se cuentan las cuias vacías fotograma a fotograma. Necesita H21.
+- La Marea se enseña como lo que es: deshace el último vertido. Sin prometer que siempre salva.
+
+### Plantilla 21. «En directo desde el río» (de BJ, semana 53), 45-60 min
+- Vertical, partida real a pantalla completa, sonido del juego, sin voz ni cara. Título fijo y numerado: «Tintalú en directo · río n.º 1 · sin hablar».
+- **Tiene que ser una partida de verdad y en ese momento:** nunca una grabación en bucle presentada como directo.
+- Se empieza en un nivel ya avanzado (desde el 40), para que haya variedad de cuias desde el primer minuto, y se cierra con el Reto del río sin enseñar la solución entera.
+- Necesita H20 y que el dueño abra el directo en el canal.
+
 ## 4. Lo que no copiamos (§0)
 
 - Las personas reales o generadas con tablero físico (Magic Sort «Only 1 %», Nut Sort).
@@ -766,6 +900,13 @@ El espejo de Magic Sort es un objeto físico con personas; el nuestro es el prop
   - el contador de «IQ» de Bus Crowd y Block Blast Lite (el cierre con la barra de búsqueda sí);
   - el meme de las piezas que «sufren» («block puzzle torture»): nuestras cuias no tienen cara y los personajes no sufren. Lo que se toma es el rótulo propio de una línea sobre una partida real;
   - el «% ACCURATE» de Coloring Match (ya en la semana 48).
+
+- Semana 53:
+  - las personas y los edificios generados de Hotel Legacy, y las de Nut Sort y Block Blast Lite;
+  - los rescates (lava, serpiente, cachorros encerrados) de Tasty Travels, Royal Kingdom y Arrowscapes;
+  - «99% Fail», «TEST YOUR IQ» y «Check your IQ»: cifras sin fuente;
+  - el «FAIL» como cierre de Hole.io: nuestro atasco enseña siempre una salida real;
+  - los directos con grabaciones en bucle.
 
 ## 5. Fuentes y límites de esta pasada
 
